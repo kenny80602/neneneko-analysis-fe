@@ -35,7 +35,10 @@ export function useSymbolSnapshot(symbol: string) {
   const revenue = useAsyncData(() => getRevenueHistory(symbol, { limit: 1 }), [symbol], {
     enabled,
   });
-  const margin = useAsyncData(() => getMarginHistory(symbol, { limit: 1 }), [symbol], { enabled });
+  // 籌碼軸要跟自己的歷史比，所以也多抓一些；對照表只取最新那一筆（後端由新到舊）。
+  const margin = useAsyncData(() => getMarginHistory(symbol, { limit: INSTITUTIONAL_HISTORY }), [symbol], {
+    enabled,
+  });
 
   return { quotes, institutional, valuation, revenue, margin };
 }

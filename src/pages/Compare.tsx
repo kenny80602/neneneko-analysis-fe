@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader';
 import PageState from '../components/PageState';
 import PriceChart from '../components/PriceChart';
 import DotPlot from '../components/DotPlot';
+import RadarChart from '../components/RadarChart';
 import TrendChart from '../components/TrendChart';
 import { getTrackedStocks } from '../api/trackedStock';
 import { DailyQuote } from '../api/types';
@@ -10,7 +11,7 @@ import { useSymbol } from '../context/SymbolContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { INSTITUTIONAL_DAYS, useSymbolSnapshot } from '../hooks/useSymbolSnapshot';
 import { normalizePair, rangeReturn } from '../utils/compare';
-import { HISTORY_MIN_SAMPLES, HISTORY_WINDOW, computeSelfHistory } from '../utils/selfHistory';
+import { HISTORY_MIN_SAMPLES, HISTORY_WINDOW, TREND_MA, computeSelfHistory } from '../utils/selfHistory';
 import {
   DASH,
   changePercent,
@@ -85,12 +86,12 @@ export default function Compare() {
   const pair = useMemo(() => normalizePair(quotesA, quotesB), [quotesA, quotesB]);
 
   const historyA = useMemo(
-    () => computeSelfHistory(quotesA, a.institutional.data?.items ?? []),
-    [quotesA, a.institutional.data]
+    () => computeSelfHistory(quotesA, a.institutional.data?.items ?? [], a.margin.data?.balances ?? []),
+    [quotesA, a.institutional.data, a.margin.data]
   );
   const historyB = useMemo(
-    () => computeSelfHistory(quotesB, b.institutional.data?.items ?? []),
-    [quotesB, b.institutional.data]
+    () => computeSelfHistory(quotesB, b.institutional.data?.items ?? [], b.margin.data?.balances ?? []),
+    [quotesB, b.institutional.data, b.margin.data]
   );
 
   const ready = !!symbolA && !!symbolB;
@@ -299,7 +300,7 @@ export default function Compare() {
             </section>
 
             <section className={`${cardClass} p-4 flex flex-col gap-stack-md`}>
-              <h2 className="font-headline-md text-headline-md text-primary">法人、動能、波動（相對自己的歷史）</h2>
+              <h2 className="font-headline-md text-headline-md text-primary">法人、動能、波動、趨勢、籌碼（相對自己的歷史）</h2>
               <DotPlot
                 nameA={titleOf(symbolA)}
                 nameB={titleOf(symbolB)}
@@ -322,13 +323,48 @@ export default function Compare() {
                     a: { position: historyA.volatility.percentile, text: historyA.volatility.value == null ? DASH : formatPercent(historyA.volatility.value) },
                     b: { position: historyB.volatility.percentile, text: historyB.volatility.value == null ? DASH : formatPercent(historyB.volatility.value) },
                   },
+                  {
+                    label: '趨勢',
+                    hint: `收盤相對 ${TREND_MA} 日均線的乖離`,
+                    a: { position: historyA.trend.percentile, text: historyA.trend.value == null ? DASH : formatSignedPercent(historyA.trend.value) },
+                    b: { position: historyB.trend.percentile, text: historyB.trend.value == null ? DASH : formatSignedPercent(historyB.trend.value) },
+                  },
+                  {
+                    label: '籌碼',
+                    hint: '融資餘額（張）',
+                    a: { position: historyA.chip.percentile, text: historyA.chip.value == null ? DASH : `${formatNumber(historyA.chip.value)} 張` },
+                    b: { position: historyB.chip.percentile, text: historyB.chip.value == null ? DASH : `${formatNumber(historyB.chip.value)} 張` },
+                  },
                 ]}
               />
+
+              <div className="flex flex-col gap-stack-sm">
+                <h3 className="font-body-md text-body-md text-on-surface font-semibold">五軸雷達</h3>
+                <RadarChart
+                  axes={['法人', '動能', '波動', '趨勢', '籌碼']}
+                  series={[
+                    {
+                      label: titleOf(symbolA),
+                      values: [historyA.institutional, historyA.momentum, historyA.volatility, historyA.trend, historyA.chip].map((x) => x.percentile),
+                      className: 'stroke-primary',
+                    },
+                    {
+                      label: titleOf(symbolB),
+                      values: [historyB.institutional, historyB.momentum, historyB.volatility, historyB.trend, historyB.chip].map((x) => x.percentile),
+                      className: 'stroke-on-primary-container',
+                      dash: '6 4',
+                    },
+                  ]}
+                />
+                <p className="text-center font-body-sm text-body-sm text-on-surface-variant">
+                  實線＝{titleOf(symbolA)}　虛線＝{titleOf(symbolB)}。沒有資料的軸不畫點，輪廓跨過缺口的那段改成細虛線。
+                </p>
+              </div>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 點的位置（0～100）是「現在的讀數在這一檔自己過去所有 {HISTORY_WINDOW} 日讀數裡排第幾百分位」：100＝這檔自己的歷史最高，
                 不是跟另一檔比，也不是好壞。動能高代表近期漲得比自己平常多，波動高代表近期比自己平常更晃，
-                兩者都不代表該買或該賣，所以不合成總分。歷史不足 {HISTORY_MIN_SAMPLES} 個讀數的點不畫（不是畫在 0）；
-                法人只有上市有歷史，且收集多久就只有多久。
+                趨勢高代表收盤離季線比自己平常更遠，籌碼高代表融資餘額比自己平常更大；每一軸都不代表該買或該賣，所以不合成總分、雷達圖只畫輪廓不填面積。歷史不足 {HISTORY_MIN_SAMPLES} 個讀數的點不畫（不是畫在 0）；
+                法人只有上市有歷史、融資只有登記的個股才收（台積電這類沒登記的整軸是空的），且收集多久就只有多久，所以籌碼與法人軸常常是「歷史不足」。
               </p>
             </section>
 

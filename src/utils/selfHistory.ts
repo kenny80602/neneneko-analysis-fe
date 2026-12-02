@@ -1,8 +1,8 @@
-import { DailyQuote, InstitutionalTrading } from '../api/types';
+import { DailyQuote, InstitutionalTrading, MarginBalance } from '../api/types';
 
 /** 一個軸：目前的原始讀數，以及它在「這一檔自己的歷史」裡排在哪（0～100）。 */
 export interface SelfHistoryAxis {
-  /** 原始讀數（動能是 %、波動是 %、法人是占成交量 %）。null＝資料不足，不是 0。 */
+  /** 原始讀數（動能、波動、趨勢是 %，法人是占成交量 %，籌碼是融資餘額張數）。null＝資料不足，不是 0。 */
   value: number | null;
   /** 目前讀數在自己歷史分布裡的百分位。null＝歷史樣本不足。 */
   percentile: number | null;
@@ -14,12 +14,19 @@ export interface SelfHistoryMetrics {
   institutional: SelfHistoryAxis;
   momentum: SelfHistoryAxis;
   volatility: SelfHistoryAxis;
+  /** 趨勢：收盤相對 60 日均線的乖離（%）。 */
+  trend: SelfHistoryAxis;
+  /** 籌碼：融資餘額（張）。融資只有登記個股才收、而且從開始收集才有，歷史常常不夠。 */
+  chip: SelfHistoryAxis;
 }
 
 /** 滾動視窗長度（交易日）。20 日＝約一個月，跟畫面上其他「近 20 日」一致。 */
 export const HISTORY_WINDOW = 20;
 /** 歷史樣本少於這個數字就不給百分位：樣本太少的百分位只是雜訊。 */
 export const HISTORY_MIN_SAMPLES = 40;
+
+/** 趨勢軸的均線天數：季線（60 日）。 */
+export const TREND_MA = 60;
 
 const EMPTY: SelfHistoryAxis = { value: null, percentile: null, samples: 0 };
 
@@ -51,7 +58,11 @@ const std = (values: number[]): number => {
  * 除權息日的漲跌不是真的漲跌（change 為 0、價格被調整），那一天的日報酬跳過，
  * 20 日報酬則照收盤算（未還原權值，區間內有配息會被當成一次下跌）。
  */
-export function computeSelfHistory(quotes: DailyQuote[], institutional: InstitutionalTrading[]): SelfHistoryMetrics {
+export function computeSelfHistory(
+  quotes: DailyQuote[],
+  institutional: InstitutionalTrading[],
+  margin: MarginBalance[] = []
+): SelfHistoryMetrics {
   const bars = quotes
     .filter((q) => q.traded && q.close > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -85,9 +96,26 @@ export function computeSelfHistory(quotes: DailyQuote[], institutional: Institut
     inst.push((win.reduce((a, b) => a + b.net, 0) / volume) * 100);
   }
 
+  // 趨勢：收盤相對 60 日均線的乖離（%）。
+  const trend: number[] = [];
+  for (let i = TREND_MA - 1; i < bars.length; i++) {
+    let sum = 0;
+    for (let j = i - TREND_MA + 1; j <= i; j++) sum += bars[j].close;
+    trend.push((bars[i].close / (sum / TREND_MA) - 1) * 100);
+  }
+
+  // 籌碼：融資餘額（張）在自己歷史裡的位置，跟價格軸一樣是「相對自己」。
+  // 融資餘額高代表槓桿多、散戶加碼，不代表好或壞。
+  const chip = [...margin]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((row) => row.margin_balance)
+    .filter((v) => Number.isFinite(v));
+
   return {
     institutional: axisFrom(inst),
     momentum: axisFrom(momentum),
     volatility: axisFrom(volatility),
+    trend: axisFrom(trend),
+    chip: axisFrom(chip),
   };
 }

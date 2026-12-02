@@ -1,4 +1,4 @@
-import { DailyQuote, InstitutionalTrading } from '../api/types';
+import { DailyQuote, InstitutionalTrading, MarginBalance } from '../api/types';
 import { computeSelfHistory, percentileRank } from './selfHistory';
 
 const quote = (i: number, close: number): DailyQuote =>
@@ -37,5 +37,24 @@ describe('computeSelfHistory', () => {
     const r = computeSelfHistory(quotes, inst);
     expect(r.institutional.samples).toBe(61);
     expect(r.institutional.value).toBeCloseTo(10, 5);
+  });
+});
+
+describe('趨勢與籌碼軸', () => {
+  it('價格一路上漲時趨勢讀數為正，樣本夠就有百分位', () => {
+    const quotes = Array.from({ length: 140 }, (_, i) => quote(i, 100 * 1.005 ** i));
+    const r = computeSelfHistory(quotes, []);
+    expect(r.trend.value).toBeGreaterThan(0);
+    expect(r.trend.percentile).not.toBeNull();
+    expect(r.trend.samples).toBe(140 - 60 + 1);
+  });
+
+  it('籌碼用融資餘額的歷史排名；沒有融資資料不是 0', () => {
+    const quotes = Array.from({ length: 10 }, (_, i) => quote(i, 100));
+    const margin = Array.from({ length: 60 }, (_, i) => ({ date: `2026-01-${String(i + 1).padStart(2, '0')}`, margin_balance: 1000 + i }) as MarginBalance);
+    const r = computeSelfHistory(quotes, [], margin);
+    expect(r.chip.value).toBe(1059);
+    expect(r.chip.percentile).toBe(100);
+    expect(computeSelfHistory(quotes, []).chip.value).toBeNull();
   });
 });
