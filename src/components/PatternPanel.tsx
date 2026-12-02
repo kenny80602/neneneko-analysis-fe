@@ -9,6 +9,8 @@ import {
   gapName,
   PatternFamily,
   patternFamily,
+  PATTERN_HIT_RATE_ASOF,
+  patternHitRate,
   patternMeasure,
   retiredPatternIds,
   patternName,
@@ -33,6 +35,8 @@ interface PatternPanelProps {
   onShowAll: (value: boolean) => void;
   selected: number | null;
   onSelect: (id: number | null) => void;
+  /** 顯示「歷史達成率」欄。統計來自個股，指數的型態不套用，所以由呼叫端決定。 */
+  showHitRate?: boolean;
 }
 
 /**
@@ -48,6 +52,7 @@ export default function PatternPanel({
   onShowAll,
   selected,
   onSelect,
+  showHitRate = true,
 }: PatternPanelProps) {
   const retired = retiredPatternIds(patterns.patterns);
   const rows = patterns.patterns
@@ -128,6 +133,7 @@ export default function PatternPanel({
                   <th className={`${TH} text-right`}>確認後 5 日</th>
                   <th className={`${TH} text-right`}>確認後 20 日</th>
                   <th className={`${TH} text-right`}>量測目標</th>
+                  {showHitRate && <th className={`${TH} text-right`}>歷史達成率</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/50">
@@ -137,6 +143,7 @@ export default function PatternPanel({
                     pattern={pattern}
                     visible={visibleIds.has(id)}
                     selected={selected === id}
+                    showHitRate={showHitRate}
                     onClick={() => onSelect(selected === id ? null : id)}
                   />
                 ))}
@@ -213,7 +220,7 @@ export default function PatternPanel({
         <p>
           這是現況描述，不是買賣訊號：門檻是經驗值、沒有檢定過出現後的表現（全市場回測見後端
           <code>cmd/patternstudy</code>，底部型態確認後的超額報酬多數沒有正面表現），單一檔的幾次結果沒有統計意義，
-          「量測目標」只是慣例上的算術。破折號代表資料還沒走到那麼遠、尚未確認或這個型態沒有慣用目標，不是 0。
+          「量測目標」只是慣例上的算術。「歷史達成率」是同種型態確認後曾經碰到量測目標的比例（個股 262 檔、2024-09～2026-11，{PATTERN_HIT_RATE_ASOF} 的快照，斜線後面是樣本數，區間見滑鼠提示）——⚠️ 不是勝率：沒有時間限制（越早確認的越有時間碰到）、沒扣大盤漲跌（這兩年大多頭，往上的目標更容易碰到）、也不看碰到之前會不會先跌破停損；箱型的目標離確認價很近，所以特別高。同一份回測的結論是看漲反轉型態（W 底、頭肩底、三重底）確認後 20 日沒有優勢。破折號代表資料還沒走到那麼遠、尚未確認或這個型態沒有慣用目標，不是 0。
           H 是型態高度（點）；圓弧頂與圓弧底後端不給目標價，標「推算」的是前端用「左緣再往突破方向走一個 H」補的，
           H ＝ 弧頂（底）收盤與左緣的價差，沒有驗證過，也不會判斷有沒有達成。
         </p>
@@ -287,10 +294,12 @@ interface PatternRowProps {
   pattern: ChartPattern;
   visible: boolean;
   selected: boolean;
+  showHitRate: boolean;
   onClick: () => void;
 }
 
-function PatternRow({ pattern, visible, selected, onClick }: PatternRowProps) {
+function PatternRow({ pattern, visible, selected, showHitRate, onClick }: PatternRowProps) {
+  const hitRate = patternHitRate(pattern.kind, pattern.direction);
   const color = directionClasses(pattern.direction);
   const confirmed = pattern.status === 'confirmed';
   const outcome = pattern.outcome;
@@ -411,6 +420,27 @@ function PatternRow({ pattern, visible, selected, onClick }: PatternRowProps) {
           </>
         )}
       </td>
+      {showHitRate && (
+        <td
+          className={TD}
+          title={
+            hitRate && measure.target != null
+              ? `同種型態確認後曾經碰到量測目標：${hitRate.hit}／${hitRate.total}（95% 區間 ${hitRate.lo}～${hitRate.hi}%）。個股 262 檔、2024-09～2026-11，${PATTERN_HIT_RATE_ASOF} 的快照。不是勝率：沒有時間限制、沒扣大盤漲跌、不看碰到前會不會先停損`
+              : undefined
+          }
+        >
+          {hitRate && measure.target != null ? (
+            <>
+              {formatNumber((hitRate.hit / hitRate.total) * 100, 0)}%
+              <span className="text-on-surface-variant font-body-sm text-body-sm">
+                　{hitRate.hit}／{hitRate.total}
+              </span>
+            </>
+          ) : (
+            DASH
+          )}
+        </td>
+      )}
     </tr>
   );
 }

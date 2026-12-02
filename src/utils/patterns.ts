@@ -183,3 +183,46 @@ export function retiredPatternIds(patterns: ChartPattern[]): Set<number> {
   });
   return retired;
 }
+
+/**
+ * 各型態「確認之後，曾經碰到量測目標」的歷史比例。帶日期的快照，不會自己更新。
+ *
+ * 來源：後端 docs/market/pattern-probability.md（2026-11-24）的逐一型態表，個股 262 檔、
+ * 2024-09～2026-11，同一檔 10 日內的型態只算一次。換了資料重跑就要回來改這張表，
+ * 畫面上的日期與限制不能拿掉。
+ *
+ * ⚠️ 這不是勝率：沒有時間限制（越早確認的型態有越多時間碰到）、沒扣市場本身的漲跌
+ * （這兩年是大多頭，往上的目標更容易碰到）、也不回答「碰到之前會不會先跌破停損」。
+ * 箱型的目標離確認價很近，所以特別高。同一份報告的結論是看漲反轉型態確認後 20 日沒有優勢。
+ *
+ * 鍵是「型態:方向」，因為同一種型態往不同方向突破是不同的統計，報告只列了有足夠事件數的那幾組；
+ * 沒列的組合回 null（畫面顯示破折號），不拿別的方向的數字頂替。
+ */
+export interface PatternHitRate {
+  hit: number;
+  total: number;
+  /** 95% Wilson 區間（%），報告原值。 */
+  lo: number;
+  hi: number;
+}
+
+export const PATTERN_HIT_RATE_ASOF = '2026-11-24';
+
+const HIT_RATES: Record<string, PatternHitRate> = {
+  'triple_top:down': { hit: 36, total: 60, lo: 47, hi: 71 },
+  'head_shoulders_top:down': { hit: 66, total: 131, lo: 42, hi: 59 },
+  'triangle_ascending:down': { hit: 61, total: 108, lo: 47, hi: 65 },
+  'triangle_symmetrical:down': { hit: 57, total: 174, lo: 26, hi: 40 },
+  'double_top:down': { hit: 328, total: 496, lo: 62, hi: 70 },
+  'triangle_descending:down': { hit: 46, total: 111, lo: 33, hi: 51 },
+  'flag_bear:down': { hit: 59, total: 183, lo: 26, hi: 39 },
+  'flag_bull:up': { hit: 59, total: 128, lo: 38, hi: 55 },
+  'rectangle:down': { hit: 570, total: 710, lo: 77, hi: 83 },
+  'head_shoulders_bottom:up': { hit: 52, total: 111, lo: 38, hi: 56 },
+  'double_bottom:up': { hit: 265, total: 400, lo: 61, hi: 71 },
+  'triple_bottom:up': { hit: 34, total: 56, lo: 48, hi: 72 },
+};
+
+export function patternHitRate(kind: string, direction: string): PatternHitRate | null {
+  return HIT_RATES[`${kind}:${direction}`] ?? null;
+}

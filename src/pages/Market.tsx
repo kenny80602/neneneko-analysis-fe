@@ -1062,7 +1062,7 @@ function IndexPatternPanel({ market, indexName }: { market: MarketCode; indexNam
           hint="這裡讀的是後端已經收集下來的指數日 K，不是即時查詢。還沒回補過就會是空的（後端 cmd/notify 的 -backfill-market-index）。"
         />
       )}
-      {quotes.length > 0 && <PriceChart quotes={quotes} patterns={result.data?.patterns} patternsError={null} />}
+      {quotes.length > 0 && <PriceChart quotes={quotes} patterns={result.data?.patterns} patternsError={null} showHitRate={false} />}
       {(result.data?.synthetic_bars ?? 0) > 0 && (
         <p className="font-body-sm text-body-sm text-on-surface-variant">
           其中 {result.data?.synthetic_bars} 個交易日沒有開高低價（用收盤價頂替，K 棒沒有影線），那段的型態與缺口只是近似。

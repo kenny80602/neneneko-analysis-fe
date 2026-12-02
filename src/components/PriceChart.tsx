@@ -33,6 +33,8 @@ interface PriceChartProps {
   patterns?: ChartPatterns;
   /** 型態偵測失敗的訊息。K 線本身不受影響，只是少了疊圖，所以只在圖旁邊提一句。 */
   patternsError?: string | null;
+  /** 型態表要不要顯示「歷史達成率」。統計來自個股，指數的型態傳 false。 */
+  showHitRate?: boolean;
 }
 
 // SVG 的內部座標系。刻意不加 preserveAspectRatio="none"：讓它等比縮放，
@@ -93,7 +95,7 @@ function axisLabel(date: string, interval: CandleInterval): string {
   return interval === 'month' ? date.slice(0, 7) : date.slice(5).replace('-', '/');
 }
 
-export default function PriceChart({ quotes, patterns, patternsError }: PriceChartProps) {
+export default function PriceChart({ quotes, patterns, patternsError, showHitRate = true }: PriceChartProps) {
   const [interval, setInterval] = useState<CandleInterval>('day');
   const [showPatterns, setShowPatterns] = useState(true);
   const [showGaps, setShowGaps] = useState(true);
@@ -1181,6 +1183,7 @@ export default function PriceChart({ quotes, patterns, patternsError }: PriceCha
           onShowAll={setShowAllPatterns}
           selected={selected}
           onSelect={setSelected}
+          showHitRate={showHitRate}
         />
       )}
 
