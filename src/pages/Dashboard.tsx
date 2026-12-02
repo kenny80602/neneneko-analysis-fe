@@ -6,6 +6,7 @@ import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
 import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
+import VolumeProfileCard from '../components/VolumeProfileCard';
 import SymbolSearch from '../components/SymbolSearch';
 import TrendChart from '../components/TrendChart';
 import { getAnnouncementHistory } from '../api/announcement';
@@ -609,6 +610,10 @@ export default function Dashboard() {
 
             {!history.loading && !history.error && !patterns.loading && (
               <PatternStatsCard patterns={patterns.data} />
+            )}
+
+            {!history.loading && !history.error && (
+              <VolumeProfileCard quotes={history.data?.quotes ?? []} />
             )}
 
             <section className={`${cardClass} p-6 flex flex-col gap-stack-md`}>

@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261202-D',
+    date: '2026-12-02',
+    title: '個股總覽加「成交價格分布」',
+    items: [
+      {
+        kind: 'new',
+        text:
+          '個股總覽多一張成交價格分布（Volume Profile）：近 20、60、120 日各價格帶的成交量、成交密集區、成交均價（VWAP）與現價所在的位置。只有日 K 沒有逐筆，每天的量是平均攤在最低到最高價之間，所以是近似；密集區只是過去成交最多的地方，不是支撐壓力，沒有檢定過。',
+      },
+    ],
+  },
+  {
     version: '20261202-C',
     date: '2026-12-02',
     title: '三大法人頁加各法人累計買賣超',
