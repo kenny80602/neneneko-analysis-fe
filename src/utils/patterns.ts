@@ -151,3 +151,35 @@ export function gapHint(kind: string): string {
 
 /** 缺口一律用琥珀色，方向用箭頭區分；跟型態的青藍、橘、紫與 K 棒的紅綠都不同色。 */
 export const GAP_CLASSES = { stroke: 'stroke-pattern-gap', fill: 'fill-pattern-gap', text: 'text-pattern-gap' };
+
+/** 型態「最晚的一天」：已確認取確認日，形成中取最後一個轉折點。只取日期（YYYY-MM-DD）。 */
+function patternEndDate(pattern: ChartPattern): string {
+  const date = pattern.status === 'confirmed' ? pattern.confirmed_at : pattern.pivots[pattern.pivots.length - 1]?.date;
+  return (date ?? '').slice(0, 10);
+}
+
+/**
+ * 已經「功成身退」的型態：量測目標已經碰到，而且碰到之後又出現了新的型態接手。
+ *
+ * 兩個條件缺一不可：
+ *  - 目標碰到了：型態的任務算完成，目標線與型態框繼續掛在圖上只會越積越多；
+ *  - 之後有別的型態：沒有新型態接手時，這個型態仍然是「目前最近的一個判讀」，拿掉會讓圖空掉。
+ * 新型態指目標碰到「之後」才確認（形成中的取最後轉折點）、而且沒有失敗的另一個型態。
+ *
+ * 只影響預設的圖與清單；按「顯示全部」仍然看得到，跟失敗的型態同一個待遇。
+ * 回傳的是 patterns 陣列的索引（跟圖上 shape.id 同一個）。
+ */
+export function retiredPatternIds(patterns: ChartPattern[]): Set<number> {
+  const retired = new Set<number>();
+  patterns.forEach((pattern, id) => {
+    if (pattern.status !== 'confirmed' || pattern.failed) return;
+    const outcome = pattern.outcome;
+    if (!outcome?.target_hit || !outcome.target_hit_at) return;
+    const hitDate = outcome.target_hit_at.slice(0, 10);
+    const superseded = patterns.some(
+      (other, otherId) => otherId !== id && !other.failed && patternEndDate(other) > hitDate
+    );
+    if (superseded) retired.add(id);
+  });
+  return retired;
+}

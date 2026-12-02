@@ -10,6 +10,7 @@ import {
   PatternFamily,
   patternFamily,
   patternMeasure,
+  retiredPatternIds,
   patternName,
   volumeNote,
 } from '../utils/patterns';
@@ -48,12 +49,13 @@ export default function PatternPanel({
   selected,
   onSelect,
 }: PatternPanelProps) {
+  const retired = retiredPatternIds(patterns.patterns);
   const rows = patterns.patterns
     .map((pattern, id) => ({ pattern, id }))
     .filter(({ pattern }) => family === 'all' || patternFamily(pattern.kind) === family)
-    .filter(({ pattern }) => showAll || pattern.primary)
+    .filter(({ pattern, id }) => showAll || (pattern.primary && !retired.has(id)))
     .reverse();
-  const primaryCount = patterns.patterns.filter((pattern) => pattern.primary).length;
+  const primaryCount = patterns.patterns.filter((pattern, id) => pattern.primary && !retired.has(id)).length;
   const failedCount = patterns.patterns.filter((pattern) => pattern.failed).length;
   const gaps = [...patterns.gaps].reverse();
 
@@ -66,6 +68,7 @@ export default function PatternPanel({
             <span className="font-body-sm text-body-sm text-on-surface-variant font-normal">
               　分析 {patterns.bars} 根日 K{patterns.from && `（${patterns.from} ～ ${patterns.to}）`}
               {failedCount > 0 && `，其中 ${failedCount} 個確認後失敗`}
+              {retired.size > 0 && `，${retired.size} 個目標已達成且有新型態接手（預設不畫）`}
             </span>
           </h4>
           <button
@@ -106,8 +109,8 @@ export default function PatternPanel({
           <p className="font-body-sm text-body-sm text-on-surface-variant">
             {patterns.count === 0
               ? '這段資料沒有偵測到型態。這很常見，不代表系統壞了：型態動輒幾十到上百根日 K 才成形，落地的收盤行情又只有自選股、且從開始收集那天才有，根數不夠或這段走勢本來就沒有符合規則的型態，都會是空的。'
-              : !showAll && patterns.patterns.every((pattern) => !pattern.primary)
-                ? '沒有主要判讀（偵測到的型態不是已經失敗，就是同一段走勢被更晚結束的型態取代）。按「顯示全部」看完整清單。'
+              : !showAll && patterns.patterns.every((pattern, id) => !pattern.primary || retired.has(id))
+                ? '沒有主要判讀（偵測到的型態不是已經失敗、目標已達成且有新型態接手，就是同一段走勢被更晚結束的型態取代）。按「顯示全部」看完整清單。'
                 : '這個分類沒有偵測到型態，換一個分類看看。'}
           </p>
         ) : (
