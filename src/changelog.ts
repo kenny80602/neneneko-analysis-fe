@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261202-H',
+    date: '2026-12-02',
+    title: '乖離與回檔表加「相對平常」倍數',
+    items: [
+      {
+        kind: 'change',
+        text:
+          '乖離與回檔的兩張表改成同一種版式：N 日內回檔、相對平常的倍數、回檔至少 5%／10% 的比例、N 日後報酬、10 日內回檔與股日數（5 日乖離看 5 日內、20 日乖離看 20 日內）。上方的文字說明也跟著改成 5 日乖離看 5 日內，原本用的是 10 日內。',
+      },
+    ],
+  },
+  {
     version: '20261202-G',
     date: '2026-12-02',
     title: '個股總覽加「乖離與回檔」',

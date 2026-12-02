@@ -20,9 +20,18 @@ interface TableProps {
   title: string;
   buckets: BiasBucket[];
   current: BiasBucket | null;
+  /** 主視窗：5 日乖離看 5 日內、20 日乖離看 20 日內。 */
+  horizon: 'h5' | 'h20';
+  days: 5 | 20;
 }
 
-function BiasTable({ title, buckets, current }: TableProps) {
+/** 回檔相對平常的倍數。平常的回檔中位數不是負數（理論上不會）時回 null，不拿 0 去除。 */
+function multiple(value: number, base: number): string {
+  if (base >= 0) return DASH;
+  return `${formatNumber(value / base, 1)}×`;
+}
+
+function BiasTable({ title, buckets, current, horizon, days }: TableProps) {
   const base = BIAS_STUDY.base;
   return (
     <div className="flex flex-col gap-stack-sm">
@@ -32,14 +41,13 @@ function BiasTable({ title, buckets, current }: TableProps) {
           <thead className="bg-surface-container-low border-b border-outline-variant">
             <tr>
               <th className={`${th} !text-left pl-4`}>乖離</th>
-              <th className={th}>股日數</th>
-              <th className={th}>5 日內回檔</th>
-              <th className={th}>10 日內回檔</th>
-              <th className={th}>20 日內回檔</th>
-              <th className={th}>20 日最差四分之一</th>
+              <th className={th}>{days} 日內回檔</th>
+              <th className={th}>相對平常</th>
               <th className={th}>回檔≥5%</th>
               <th className={th}>回檔≥10%</th>
-              <th className={th}>20 日後報酬</th>
+              <th className={th}>{days} 日後報酬</th>
+              <th className={th}>10 日內回檔</th>
+              <th className={th}>股日數</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/50">
@@ -54,29 +62,27 @@ function BiasTable({ title, buckets, current }: TableProps) {
                     {biasBucketLabel(b)}
                     {isCurrent && <span className="ml-2 text-primary font-semibold">現在</span>}
                   </td>
-                  <td className={`${td} text-on-surface-variant`}>{formatNumber(b.n)}</td>
-                  <td className={td}>{pct(b.h5.ddMed)}</td>
+                  <td className={td}>{pct(b[horizon].ddMed)}</td>
+                  <td className={td}>{multiple(b[horizon].ddMed, base[horizon].ddMed)}</td>
+                  <td className={td}>{pct0(b[horizon].p5)}</td>
+                  <td className={td}>{pct0(b[horizon].p10)}</td>
+                  <td className={td}>{formatSignedPercent(b[horizon].retMed, 1)}</td>
                   <td className={td}>{pct(b.h10.ddMed)}</td>
-                  <td className={td}>{pct(b.h20.ddMed)}</td>
-                  <td className={td}>{pct(b.h20.ddQ25)}</td>
-                  <td className={td}>{pct0(b.h20.p5)}</td>
-                  <td className={td}>{pct0(b.h20.p10)}</td>
-                  <td className={td}>{formatSignedPercent(b.h20.retMed, 1)}</td>
+                  <td className={`${td} text-on-surface-variant`}>{formatNumber(b.n)}</td>
                 </tr>
               );
             })}
             <tr className="bg-surface-container-low/50">
               <td className="p-2 pl-4 py-3 whitespace-nowrap font-body-md text-body-md text-on-surface-variant">
-                全部交易日（對照）
+                平常（全部交易日）
               </td>
-              <td className={`${td} text-on-surface-variant`}>{formatNumber(base.n)}</td>
-              <td className={td}>{pct(base.h5.ddMed)}</td>
+              <td className={td}>{pct(base[horizon].ddMed)}</td>
+              <td className={td}>1.0×</td>
+              <td className={td}>{pct0(base[horizon].p5)}</td>
+              <td className={td}>{pct0(base[horizon].p10)}</td>
+              <td className={td}>{formatSignedPercent(base[horizon].retMed, 1)}</td>
               <td className={td}>{pct(base.h10.ddMed)}</td>
-              <td className={td}>{pct(base.h20.ddMed)}</td>
-              <td className={td}>{pct(base.h20.ddQ25)}</td>
-              <td className={td}>{pct0(base.h20.p5)}</td>
-              <td className={td}>{pct0(base.h20.p10)}</td>
-              <td className={td}>{formatSignedPercent(base.h20.retMed, 1)}</td>
+              <td className={`${td} text-on-surface-variant`}>{formatNumber(base.n)}</td>
             </tr>
           </tbody>
         </table>
@@ -89,9 +95,9 @@ interface SummaryProps {
   name: string;
   bias: number | null;
   bucket: BiasBucket | null;
-  /** 拿哪一個視窗的數字當說明：5 日乖離看 10 日內，20 日乖離看 20 日內。 */
-  horizon: 'h10' | 'h20';
-  days: number;
+  /** 拿哪一個視窗的數字當說明：5 日乖離看 5 日內，20 日乖離看 20 日內，跟下面的表一致。 */
+  horizon: 'h5' | 'h20';
+  days: 5 | 20;
 }
 
 function Summary({ name, bias, bucket, horizon, days }: SummaryProps) {
@@ -159,18 +165,18 @@ export default function BiasPullbackCard({ quotes }: { quotes: DailyQuote[] }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-stack-md">
-        <Summary name="5 日乖離" bias={bias5} bucket={bucket5} horizon="h10" days={10} />
+        <Summary name="5 日乖離" bias={bias5} bucket={bucket5} horizon="h5" days={5} />
         <Summary name="20 日乖離" bias={bias20} bucket={bucket20} horizon="h20" days={20} />
       </div>
 
-      <BiasTable title="20 日乖離" buckets={BIAS_STUDY.b20} current={bucket20} />
-      <BiasTable title="5 日乖離" buckets={BIAS_STUDY.b5} current={bucket5} />
+      <BiasTable title="5 日乖離" buckets={BIAS_STUDY.b5} current={bucket5} horizon="h5" days={5} />
+      <BiasTable title="20 日乖離" buckets={BIAS_STUDY.b20} current={bucket20} horizon="h20" days={20} />
 
       <p className="font-body-sm text-body-sm text-on-surface-variant">
         做法（{BIAS_STUDY.asOf} 的快照，不會自己更新）：成交值前 300 檔（實際可用 {BIAS_STUDY.stocks} 檔）的還原日 K，
         約 10 年（2016-12～2026-12）。每一個「乖離落在該區間」的交易日都算一筆，從當天收盤往後看。
         回檔＝之後 N 日內收盤相對當天收盤的最低點，用收盤不用盤中低點；表裡是中位數，「最差四分之一」是四次裡有一次比它更深。
-        「平常」＝全部交易日，乖離大的日子本來就是股價在漲，要跟平常比才知道有沒有差。
+        「平常」＝全部交易日，乖離大的日子本來就是股價在漲，要跟平常比才知道有沒有差；「相對平常」＝該區間的回檔中位數 ÷ 平常的回檔中位數，2.0× 就是回檔深兩倍。
       </p>
       <p className="font-body-sm text-body-sm text-on-surface-variant">
         ⚠️ 怎麼讀：乖離越大，之後 N 日內「碰到的回檔」越深（20 日乖離 15～20% 約是平常的兩倍），這個關係很穩定，
