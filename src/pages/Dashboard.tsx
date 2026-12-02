@@ -7,6 +7,7 @@ import StatCard from '../components/StatCard';
 import BiasPullbackCard from '../components/BiasPullbackCard';
 import CollapsibleCard from '../components/CollapsibleCard';
 import LevelScenarioCard from '../components/LevelScenarioCard';
+import SymbolRadarCard from '../components/SymbolRadarCard';
 import { BIAS_STUDY } from '../utils/biasStudy';
 import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
@@ -595,6 +596,10 @@ export default function Dashboard() {
               failed={scores.failed}
               loading={scores.loading}
             />
+
+            {!history.loading && !history.error && (
+              <SymbolRadarCard symbol={symbol} quotes={history.data?.quotes ?? []} />
+            )}
 
             <ChipDisorderCard
               data={disorder.data}
