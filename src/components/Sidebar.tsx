@@ -59,6 +59,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { icon: 'playlist_add', label: '個股管理', path: '/tracked' },
       { icon: 'candlestick_chart', label: '個股總覽', path: '/dashboard' },
+      { icon: 'compare', label: '雙股對比', path: '/compare' },
       { icon: 'show_chart', label: '技術指標', path: '/indicators' },
       { icon: 'groups', label: '三大法人', path: '/institutional' },
       { icon: 'account_balance', label: '融資融券', path: '/margin' },

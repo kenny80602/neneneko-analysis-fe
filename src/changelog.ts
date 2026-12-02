@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261202-A',
+    date: '2026-12-02',
+    title: '雙股對比',
+    items: [
+      {
+        kind: 'new',
+        text:
+          '個股組新增「雙股對比」：兩檔並排 K 線、起點都設 100 的走勢對照，以及收盤、漲跌幅、成交值名次、本益比、殖利率、月營收年增、法人 20 日與融資的對照表。左邊跟著全站選取的代號，右上角輸入對照檔。只擺數字、不打分數，也不下偏多偏空的結論；缺的數字顯示破折號而不是 0。',
+      },
+    ],
+  },
+  {
     version: '20261127-D',
     date: '2026-11-27',
     title: '費波那契比例回測：沒有特別',

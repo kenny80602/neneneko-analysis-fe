@@ -11,6 +11,7 @@ import Changelog from './pages/Changelog';
 import ChartPatterns from './pages/ChartPatterns';
 import DailyQuotes from './pages/DailyQuotes';
 import Dashboard from './pages/Dashboard';
+import Compare from './pages/Compare';
 import Holdings from './pages/Holdings';
 import Indicators from './pages/Indicators';
 import Institutional from './pages/Institutional';
@@ -72,6 +73,7 @@ function App() {
 
               {/* 個股：共用 SymbolContext 的代號 */}
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/compare" element={<Compare />} />
               <Route path="/indicators" element={<Indicators />} />
               <Route path="/institutional" element={<Institutional />} />
               <Route path="/margin" element={<Margin />} />
