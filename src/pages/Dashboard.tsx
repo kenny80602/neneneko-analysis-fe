@@ -5,6 +5,7 @@ import PageState from '../components/PageState';
 import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
 import BiasPullbackCard from '../components/BiasPullbackCard';
+import LevelScenarioCard from '../components/LevelScenarioCard';
 import { BIAS_STUDY } from '../utils/biasStudy';
 import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
@@ -584,6 +585,8 @@ export default function Dashboard() {
                 </div>
               </div>
             </section>
+
+            <LevelScenarioCard patterns={patterns.data} />
 
             <ScoreCard
               score={scores.bySymbol.get(symbol)}
