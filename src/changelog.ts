@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261202-F',
+    date: '2026-12-02',
+    title: '成交價格分布改成張數橫軸、價格縱軸並標佔比',
+    items: [
+      {
+        kind: 'change',
+        text:
+          '個股總覽的成交價格分布：橫軸改成成交量（張，附刻度與格線）、縱軸是價格區間，每個價格帶另外標佔這段期間總成交量的 %，全部加起來是 100%。',
+      },
+    ],
+  },
+  {
     version: '20261202-E',
     date: '2026-12-02',
     title: '雙股對比加法人、動能、波動點狀對比圖',
