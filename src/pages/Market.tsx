@@ -33,6 +33,8 @@ import {
 import { IndexKDDay, Market as MarketCode, MarketMarginSummary, TWSEVolumeRank } from '../api/types';
 import { bollinger, Candle, percentB } from '../utils/chart';
 import BiasPullbackCard from '../components/BiasPullbackCard';
+import IndexOutlookCard from '../components/IndexOutlookCard';
+import LevelScenarioCard from '../components/LevelScenarioCard';
 import { INDEX_BIAS_STUDY } from '../utils/biasStudy';
 import { useSymbol } from '../context/SymbolContext';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -1067,6 +1069,17 @@ function IndexPatternPanel({ market, indexName }: { market: MarketCode; indexNam
         <p className="font-body-sm text-body-sm text-on-surface-variant">
           其中 {result.data?.synthetic_bars} 個交易日沒有開高低價（用收盤價頂替，K 棒沒有影線），那段的型態與缺口只是近似。
         </p>
+      )}
+      {quotes.length > 0 && (
+        <IndexOutlookCard patterns={result.data?.patterns} indexName={indexName} />
+      )}
+      {quotes.length > 0 && (
+        <LevelScenarioCard
+          patterns={result.data?.patterns}
+          title={`${indexName}壓力與支撐`}
+          digits={0}
+          unit=" 點"
+        />
       )}
       {quotes.length > 0 && market === 'TWSE' && (
         <BiasPullbackCard quotes={quotes} study={INDEX_BIAS_STUDY} />
