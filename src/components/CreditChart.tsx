@@ -334,7 +334,8 @@ export default function CreditChart({ dates, series, axisFormat, leftRange, refL
               key={date}
               x={x(index)}
               y={HEIGHT - 12}
-              textAnchor="middle"
+              // 頭尾兩個標籤靠邊對齊，不然一半會跑出圖外被切掉。
+              textAnchor={index === 0 ? 'start' : index === length - 1 ? 'end' : 'middle'}
               className="fill-outline"
               fontSize="12"
             >

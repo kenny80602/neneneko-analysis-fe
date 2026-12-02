@@ -393,7 +393,8 @@ export default function TrendChart({
               key={point.date}
               x={x(index)}
               y={HEIGHT - 14}
-              textAnchor="middle"
+              // 頭尾兩個標籤靠邊對齊：置中的話一半會跑出圖外被切掉（「11/19」只剩「/19」）。
+              textAnchor={index === 0 ? 'start' : index === length - 1 ? 'end' : 'middle'}
               className="fill-outline"
               fontSize="12"
             >

@@ -226,3 +226,8 @@ const HIT_RATES: Record<string, PatternHitRate> = {
 export function patternHitRate(kind: string, direction: string): PatternHitRate | null {
   return HIT_RATES[`${kind}:${direction}`] ?? null;
 }
+
+/** 看漲反轉型態（底部型態往上突破：W 底、頭肩底、三重底…）。全市場回測確認後 20 日沒有優勢，圖上的目標線預設不畫。 */
+export function isBottomReversal(pattern: ChartPattern): boolean {
+  return patternFamily(pattern.kind) === 'bottom' && pattern.direction === 'up';
+}

@@ -24,6 +24,7 @@ import {
   patternMeasure,
   patternName,
   retiredPatternIds,
+  isBottomReversal,
 } from '../utils/patterns';
 
 interface PriceChartProps {
@@ -274,6 +275,22 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
   // x 軸最多標六個日期，等距挑；每根都標會疊在一起。
   const labelStep = Math.max(1, Math.ceil(view.length / 6));
 
+  // 被「看漲反轉預設不畫」收起來的目標線有幾條，圖例要講，不然會以為目標線不見了是壞掉。
+  const hiddenBottomTargets =
+    showPatterns && showTargets && !showAllPatterns
+      ? overlay.shapes.filter(
+          (shape) =>
+            shape.visible &&
+            (family === 'all' || patternFamily(shape.pattern.kind) === family) &&
+            shape.pattern.primary &&
+            !retired.has(shape.id) &&
+            !shape.pattern.failed &&
+            isBottomReversal(shape.pattern) &&
+            patternMeasure(shape.pattern).target != null &&
+            (shape.pattern.status === 'confirmed' || shape.pattern.direction !== 'neutral')
+        ).length
+      : 0;
+
   // 量測目標線：已確認的型態從確認日畫到碰到目標那天（沒碰到就畫到右緣）；形成中而且方向已定的畫淡一點、
   // 標「若確認」。目標價超出目前的價格刻度時不畫線（畫出去會壓到成交量區），只在邊緣標箭頭與價位。
   const targets = showPatterns && showTargets
@@ -284,6 +301,9 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
             (family === 'all' || patternFamily(shape.pattern.kind) === family) &&
             (showAllPatterns || (shape.pattern.primary && !retired.has(shape.id))) &&
             !shape.pattern.failed && // 失敗的型態目標已經不成立，不畫
+            // 看漲反轉型態的目標線預設不畫：全市場回測確認後 20 日沒有優勢（W 底、頭肩底、三重底都沒有「抄到底」），
+            // 畫一條漂亮的目標線只會讓人以為它有根據。按「顯示全部」才畫；型態表仍列目標與歷史達成率。
+            (showAllPatterns || !isBottomReversal(shape.pattern)) &&
             patternMeasure(shape.pattern).target != null &&
             (shape.pattern.status === 'confirmed' || shape.pattern.direction !== 'neutral')
         )
@@ -551,6 +571,11 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
           {showTrend && <LegendSwatch className="bg-pattern-down/30" label="下跌趨勢（▼＝跌破前低）" />}
           {showChip && <LegendSwatch className="bg-primary/30" label="籌碼亂的期間" />}
           <span>實線已確認、虛線形成中{showPatterns && showTargets && '、點劃線是量測目標（慣例上的算術，不是預測）'}</span>
+          {showPatterns && showTargets && hiddenBottomTargets > 0 && (
+            <span title="全市場回測：看漲反轉型態（W 底、頭肩底、三重底）確認後 20 日沒有優勢，所以預設不畫它們的目標線。">
+              ｜{hiddenBottomTargets} 條看漲反轉的目標線預設不畫（回測確認後沒有優勢，按「顯示全部」才畫）
+            </span>
+          )}
         </div>
       )}
 
@@ -1159,7 +1184,8 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
               x={centerX(index)}
               y={HEIGHT - 8}
               fontSize="13"
-              textAnchor="middle"
+              // 第一個標籤靠左對齊：置中的話一半會跑出圖外被切掉（「06/08」只剩「5/08」）。
+              textAnchor={index === 0 ? 'start' : 'middle'}
               className="font-data-md fill-on-surface-variant"
             >
               {axisLabel(candle.date, interval)}

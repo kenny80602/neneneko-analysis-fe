@@ -11,6 +11,7 @@ import {
   patternFamily,
   PATTERN_HIT_RATE_ASOF,
   patternHitRate,
+  isBottomReversal,
   patternMeasure,
   retiredPatternIds,
   patternName,
@@ -399,7 +400,14 @@ function PatternRow({ pattern, visible, selected, showHitRate, onClick }: Patter
       <td className={`${TD} ${outcome ? quoteColor(outcome.after_20_pct) : ''}`}>
         {outcome ? formatSignedPercent(outcome.after_20_pct) : DASH}
       </td>
-      <td className={TD}>
+      <td
+        className={TD}
+        title={
+          isBottomReversal(pattern)
+            ? '看漲反轉型態的目標線在圖上預設不畫：全市場回測確認後 20 日沒有優勢，目標只是量測的算術'
+            : undefined
+        }
+      >
         {measure.target == null ? (
           DASH
         ) : (

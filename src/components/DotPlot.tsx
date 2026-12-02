@@ -15,6 +15,11 @@ interface DotPlotProps {
   rows: DotPlotRow[];
 }
 
+// 兩檔位置幾乎一樣時，點會疊在一起、後畫的蓋住先畫的（A 的實心點被 B 的空心點遮掉），
+// 所以把兩個點各往上下挪一點，讓兩個都看得到。挪的是畫面位置，不影響上面寫的數字。
+const OVERLAP_GAP = 4;
+const NUDGE_PX = 6;
+
 /**
  * 點狀對比圖：每一列是一條 0～100 的水平軸，兩檔各一個點（A 實心、B 空心）。
  *
@@ -51,20 +56,28 @@ export default function DotPlot({ nameA, nameB, rows }: DotPlotProps) {
                 style={{ left: `${tick}%` }}
               />
             ))}
-            {row.a.position != null && (
-              <span
-                title={`${nameA}：位置 ${formatNumber(row.a.position)}`}
-                className="absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-[9999px] bg-primary"
-                style={{ left: `${row.a.position}%` }}
-              />
-            )}
-            {row.b.position != null && (
-              <span
-                title={`${nameB}：位置 ${formatNumber(row.b.position)}`}
-                className="absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-[9999px] border-2 border-on-primary-container bg-surface-container-lowest"
-                style={{ left: `${row.b.position}%` }}
-              />
-            )}
+            {(() => {
+              const overlap =
+                row.a.position != null && row.b.position != null && Math.abs(row.a.position - row.b.position) < OVERLAP_GAP;
+              return (
+                <>
+                  {row.a.position != null && (
+                    <span
+                      title={`${nameA}：位置 ${formatNumber(row.a.position)}`}
+                      className="absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-[9999px] bg-primary"
+                      style={{ left: `${row.a.position}%`, marginTop: overlap ? -NUDGE_PX : 0 }}
+                    />
+                  )}
+                  {row.b.position != null && (
+                    <span
+                      title={`${nameB}：位置 ${formatNumber(row.b.position)}`}
+                      className="absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-[9999px] border-2 border-on-primary-container bg-surface-container-lowest"
+                      style={{ left: `${row.b.position}%`, marginTop: overlap ? NUDGE_PX : 0 }}
+                    />
+                  )}
+                </>
+              );
+            })()}
           </div>
           <div className="flex justify-between mx-2 font-body-sm text-body-sm text-outline">
             <span>0 自己歷史最低</span>

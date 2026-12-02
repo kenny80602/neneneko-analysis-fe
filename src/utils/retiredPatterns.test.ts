@@ -1,5 +1,5 @@
 import { ChartPattern } from '../api/types';
-import { retiredPatternIds } from './patterns';
+import { isBottomReversal, retiredPatternIds } from './patterns';
 
 const pat = (over: Partial<ChartPattern>): ChartPattern =>
   ({
@@ -55,5 +55,14 @@ describe('retiredPatternIds', () => {
     expect(retiredPatternIds([pat({}), next]).size).toBe(0);
     expect(retiredPatternIds([pat({ outcome: hit('2026-02-01'), failed: true }), next]).size).toBe(0);
     expect(retiredPatternIds([pat({ status: 'forming', outcome: null }), next]).size).toBe(0);
+  });
+});
+
+describe('isBottomReversal', () => {
+  it('底部型態往上突破才算，頭部型態與中繼整理不算', () => {
+    expect(isBottomReversal(pat({ kind: 'double_bottom', direction: 'up' }))).toBe(true);
+    expect(isBottomReversal(pat({ kind: 'head_shoulders_bottom', direction: 'up' }))).toBe(true);
+    expect(isBottomReversal(pat({ kind: 'double_top', direction: 'down' }))).toBe(false);
+    expect(isBottomReversal(pat({ kind: 'rectangle', direction: 'up' }))).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import PageState from '../components/PageState';
 import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
 import BiasPullbackCard from '../components/BiasPullbackCard';
+import CollapsibleCard from '../components/CollapsibleCard';
 import LevelScenarioCard from '../components/LevelScenarioCard';
 import { BIAS_STUDY } from '../utils/biasStudy';
 import PatternStatsCard from '../components/PatternStatsCard';
@@ -451,6 +452,9 @@ export default function Dashboard() {
                     </p>
                   )}
                 </div>
+
+                {/* 左欄比右欄短，下面本來是一塊空白；壓力與支撐放這裡，補上空位又離現價最近。 */}
+                <LevelScenarioCard patterns={patterns.data} />
               </div>
 
               <div className="flex flex-col gap-stack-lg">
@@ -586,8 +590,6 @@ export default function Dashboard() {
               </div>
             </section>
 
-            <LevelScenarioCard patterns={patterns.data} />
-
             <ScoreCard
               score={scores.bySymbol.get(symbol)}
               failed={scores.failed}
@@ -614,15 +616,21 @@ export default function Dashboard() {
             )}
 
             {!history.loading && !history.error && !patterns.loading && (
-              <PatternStatsCard patterns={patterns.data} />
+              <CollapsibleCard title="這一檔的型態歷史" icon="query_stats" hint="每種型態出現幾次、確認後勝率">
+                <PatternStatsCard patterns={patterns.data} />
+              </CollapsibleCard>
             )}
 
             {!history.loading && !history.error && (
-              <VolumeProfileCard quotes={history.data?.quotes ?? []} />
+              <CollapsibleCard title="成交價格分布" icon="align_horizontal_left" hint="哪個價位成交最密、均價與現價">
+                <VolumeProfileCard quotes={history.data?.quotes ?? []} />
+              </CollapsibleCard>
             )}
 
             {!history.loading && !history.error && (
-              <BiasPullbackCard quotes={history.data?.quotes ?? []} study={BIAS_STUDY} />
+              <CollapsibleCard title="乖離與回檔（個股）" icon="south_east" hint="乖離大到某個程度之後，歷史上通常回檔多少">
+                <BiasPullbackCard quotes={history.data?.quotes ?? []} study={BIAS_STUDY} />
+              </CollapsibleCard>
             )}
 
             <section className={`${cardClass} p-6 flex flex-col gap-stack-md`}>
