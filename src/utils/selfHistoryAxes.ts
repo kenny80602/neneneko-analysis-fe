@@ -1,8 +1,8 @@
 import { DASH, formatNumber, formatPercent, formatSignedPercent } from './format';
-import { HISTORY_WINDOW, SelfHistoryAxis, SelfHistoryMetrics, TREND_MA } from './selfHistory';
+import { ChipRadarMetrics, HISTORY_WINDOW, SelfHistoryAxis, SelfHistoryMetrics, TREND_MA } from './selfHistory';
 
-export interface SelfHistoryAxisSpec {
-  key: keyof SelfHistoryMetrics;
+export interface SelfHistoryAxisSpec<K extends string = keyof SelfHistoryMetrics> {
+  key: K;
   label: string;
   /** 這一軸在量什麼，放在標籤旁。 */
   hint: string;
@@ -25,4 +25,17 @@ export const SELF_HISTORY_AXES: SelfHistoryAxisSpec[] = [
 /** 五個軸的位置（0～100）依雷達圖順序排成陣列；沒有資料的軸是 null。 */
 export function axisPositions(metrics: SelfHistoryMetrics): (number | null)[] {
   return SELF_HISTORY_AXES.map((spec) => (metrics[spec.key] as SelfHistoryAxis).percentile);
+}
+
+/** 籌碼雷達的五個軸：三大法人各一軸，加融資與融券餘額。 */
+export const CHIP_RADAR_AXES: SelfHistoryAxisSpec<keyof ChipRadarMetrics>[] = [
+  { key: 'foreign', label: '外資', hint: `近 ${HISTORY_WINDOW} 日買賣超 ÷ 同期成交量`, format: (v) => (v == null ? DASH : formatSignedPercent(v)) },
+  { key: 'trust', label: '投信', hint: `近 ${HISTORY_WINDOW} 日買賣超 ÷ 同期成交量`, format: (v) => (v == null ? DASH : formatSignedPercent(v)) },
+  { key: 'dealers', label: '自營商', hint: `近 ${HISTORY_WINDOW} 日買賣超 ÷ 同期成交量`, format: (v) => (v == null ? DASH : formatSignedPercent(v)) },
+  { key: 'margin', label: '融資', hint: '融資餘額（張）', format: (v) => (v == null ? DASH : `${formatNumber(v)} 張`) },
+  { key: 'short', label: '融券', hint: '融券餘額（張）', format: (v) => (v == null ? DASH : `${formatNumber(v)} 張`) },
+];
+
+export function chipAxisPositions(metrics: ChipRadarMetrics): (number | null)[] {
+  return CHIP_RADAR_AXES.map((spec) => metrics[spec.key].percentile);
 }

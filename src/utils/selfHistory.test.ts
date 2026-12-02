@@ -1,5 +1,5 @@
 import { DailyQuote, InstitutionalTrading, MarginBalance } from '../api/types';
-import { computeSelfHistory, percentileRank } from './selfHistory';
+import { computeSelfHistory, percentileRank, computeChipRadar } from './selfHistory';
 
 const quote = (i: number, close: number): DailyQuote =>
   ({ date: `2026-${String(Math.floor(i / 28) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`, close, traded: true, ex_dividend: false, volume: 1000 } as DailyQuote);
@@ -56,5 +56,38 @@ describe('趨勢與籌碼軸', () => {
     expect(r.chip.value).toBe(1059);
     expect(r.chip.percentile).toBe(100);
     expect(computeSelfHistory(quotes, []).chip.value).toBeNull();
+  });
+});
+
+describe('computeChipRadar', () => {
+  const day = (i: number) => `2026-${String(Math.floor(i / 28) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`;
+  const bars = Array.from({ length: 90 }, (_, i) => ({ date: day(i), close: 100, traded: true, ex_dividend: false, volume: 1000 }) as DailyQuote);
+  const inst = (net: (i: number) => number) =>
+    bars.map((q, i) => ({
+      date: q.date,
+      foreign_excluding_dealers: { net: net(i) },
+      investment_trust: { net: 10 },
+      dealers_net: -5,
+      total_net: 0,
+    }) as unknown as InstitutionalTrading);
+
+  it('三大法人各自一軸，讀數是占成交量的比例', () => {
+    const r = computeChipRadar(bars, inst(() => 100));
+    expect(r.foreign.value).toBeCloseTo(10, 6);
+    expect(r.trust.value).toBeCloseTo(1, 6);
+    expect(r.dealers.value).toBeCloseTo(-0.5, 6);
+    expect(r.foreign.percentile).not.toBeNull();
+  });
+
+  it('融資與融券用餘額的水準排名；沒有資料不是 0', () => {
+    const margin = Array.from({ length: 60 }, (_, i) => ({ date: day(i), margin_balance: 1000 + i, short_balance: 500 - i }) as MarginBalance);
+    const r = computeChipRadar(bars, [], margin);
+    expect(r.margin.value).toBe(1059);
+    expect(r.margin.percentile).toBe(100);
+    expect(r.short.value).toBe(441);
+    // 融券餘額一路下降，現在是歷史最低：位置接近 0（只有自己那一筆不高於自己）。
+    expect(r.short.percentile).toBeCloseTo(100 / 60, 5);
+    expect(computeChipRadar(bars, []).margin.value).toBeNull();
+    expect(computeChipRadar(bars, []).foreign.value).toBeNull();
   });
 });

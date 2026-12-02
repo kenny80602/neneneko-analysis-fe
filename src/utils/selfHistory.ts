@@ -119,3 +119,57 @@ export function computeSelfHistory(
     chip: axisFrom(chip),
   };
 }
+
+export interface ChipRadarMetrics {
+  /** 外資、投信、自營商：近 20 日買賣超 ÷ 同期成交量（%）。 */
+  foreign: SelfHistoryAxis;
+  trust: SelfHistoryAxis;
+  dealers: SelfHistoryAxis;
+  /** 融資餘額、融券餘額（張）在自己歷史裡的位置。 */
+  margin: SelfHistoryAxis;
+  short: SelfHistoryAxis;
+}
+
+/**
+ * 籌碼雷達：三大法人各自一軸，加上融資與融券餘額。每一軸都是「現在在這一檔自己歷史裡的百分位」。
+ *
+ * 法人的讀數是買賣超占成交量，不是買賣超股數：股數大的股票永遠比較大，
+ * 跟自己歷史比的時候兩者其實一樣，但占比才跟別的軸同一種單位（%），看起來才不會像另一個世界。
+ * 買賣超正負都有意義（賣超也有位置），所以位置高＝買超得比自己平常多，位置低＝賣超得比平常多。
+ * 融資、融券用餘額的水準，不是增減：增減的歷史分布太尖，餘額才看得出「現在槓桿多還是少」。
+ * 借券賣出沒有放進來：後端目前沒有把借券餘額開給前端。
+ */
+export function computeChipRadar(
+  quotes: DailyQuote[],
+  institutional: InstitutionalTrading[],
+  margin: MarginBalance[] = []
+): ChipRadarMetrics {
+  const bars = quotes.filter((q) => q.traded && q.close > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const flow = (pick: (row: InstitutionalTrading) => number): SelfHistoryAxis => {
+    const byDate = new Map(institutional.map((r) => [r.date, pick(r)]));
+    const aligned = bars
+      .filter((q) => byDate.has(q.date) && q.volume > 0)
+      .map((q) => ({ net: byDate.get(q.date) as number, volume: q.volume }));
+    const series: number[] = [];
+    for (let i = HISTORY_WINDOW - 1; i < aligned.length; i++) {
+      const win = aligned.slice(i - HISTORY_WINDOW + 1, i + 1);
+      const volume = win.reduce((a, b) => a + b.volume, 0);
+      series.push((win.reduce((a, b) => a + b.net, 0) / volume) * 100);
+    }
+    return axisFrom(series);
+  };
+  const level = (pick: (row: MarginBalance) => number): SelfHistoryAxis =>
+    axisFrom(
+      [...margin]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(pick)
+        .filter((v) => Number.isFinite(v))
+    );
+  return {
+    foreign: flow((r) => r.foreign_excluding_dealers.net),
+    trust: flow((r) => r.investment_trust.net),
+    dealers: flow((r) => r.dealers_net),
+    margin: level((r) => r.margin_balance),
+    short: level((r) => r.short_balance),
+  };
+}
