@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader';
 import PageState from '../components/PageState';
 import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
+import BiasPullbackCard from '../components/BiasPullbackCard';
 import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
 import VolumeProfileCard from '../components/VolumeProfileCard';
@@ -614,6 +615,10 @@ export default function Dashboard() {
 
             {!history.loading && !history.error && (
               <VolumeProfileCard quotes={history.data?.quotes ?? []} />
+            )}
+
+            {!history.loading && !history.error && (
+              <BiasPullbackCard quotes={history.data?.quotes ?? []} />
             )}
 
             <section className={`${cardClass} p-6 flex flex-col gap-stack-md`}>
