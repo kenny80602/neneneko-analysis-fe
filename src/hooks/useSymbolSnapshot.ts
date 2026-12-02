@@ -7,8 +7,10 @@ import { useAsyncData } from './useAsyncData';
 
 /** 一檔的對比所需：收盤要拉長一點畫走勢，其餘只要最新幾筆。 */
 export const SNAPSHOT_QUOTE_LIMIT = 250;
-/** 法人 20 日累計需要的筆數。 */
+/** 法人 20 日累計用的天數。 */
 export const INSTITUTIONAL_DAYS = 20;
+/** 雷達圖的法人軸要跟自己的歷史比，所以多抓一些；落地多久就有多久，不足時那一軸顯示資料不足。 */
+export const INSTITUTIONAL_HISTORY = 250;
 
 /**
  * 並排比較用的單檔資料。五支端點各自載入、各自失敗：
@@ -23,7 +25,7 @@ export function useSymbolSnapshot(symbol: string) {
     { enabled }
   );
   const institutional = useAsyncData(
-    () => getInstitutionalHistory(symbol, { limit: INSTITUTIONAL_DAYS }),
+    () => getInstitutionalHistory(symbol, { limit: INSTITUTIONAL_HISTORY }),
     [symbol],
     { enabled }
   );

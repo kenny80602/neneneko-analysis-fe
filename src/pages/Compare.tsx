@@ -2,13 +2,15 @@ import { ReactNode, useMemo, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import PageState from '../components/PageState';
 import PriceChart from '../components/PriceChart';
+import DotPlot from '../components/DotPlot';
 import TrendChart from '../components/TrendChart';
 import { getTrackedStocks } from '../api/trackedStock';
 import { DailyQuote } from '../api/types';
 import { useSymbol } from '../context/SymbolContext';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { useSymbolSnapshot } from '../hooks/useSymbolSnapshot';
+import { INSTITUTIONAL_DAYS, useSymbolSnapshot } from '../hooks/useSymbolSnapshot';
 import { normalizePair, rangeReturn } from '../utils/compare';
+import { HISTORY_MIN_SAMPLES, HISTORY_WINDOW, computeSelfHistory } from '../utils/selfHistory';
 import {
   DASH,
   changePercent,
@@ -82,6 +84,15 @@ export default function Compare() {
   const quotesB = useMemo(() => b.quotes.data?.quotes ?? [], [b.quotes.data]);
   const pair = useMemo(() => normalizePair(quotesA, quotesB), [quotesA, quotesB]);
 
+  const historyA = useMemo(
+    () => computeSelfHistory(quotesA, a.institutional.data?.items ?? []),
+    [quotesA, a.institutional.data]
+  );
+  const historyB = useMemo(
+    () => computeSelfHistory(quotesB, b.institutional.data?.items ?? []),
+    [quotesB, b.institutional.data]
+  );
+
   const ready = !!symbolA && !!symbolB;
   const loading = a.quotes.loading || b.quotes.loading;
   const error = a.quotes.error || b.quotes.error;
@@ -97,7 +108,9 @@ export default function Compare() {
     const val = snap.valuation.data?.items?.[0];
     const rev = snap.revenue.data?.items?.[0];
     const mar = snap.margin.data?.balances?.[0];
-    const inst = snap.institutional.data?.items ?? [];
+    const inst = [...(snap.institutional.data?.items ?? [])]
+      .sort((x, y) => y.date.localeCompare(x.date))
+      .slice(0, INSTITUTIONAL_DAYS);
     const sum = (pick: (row: (typeof inst)[number]) => number) =>
       inst.length > 0 ? inst.reduce((acc, row) => acc + pick(row), 0) : null;
     const instTotal = sum((r) => r.total_net);
@@ -283,6 +296,40 @@ export default function Compare() {
                   footnote="兩條線都以「兩檔都有成交的第一天」收盤為 100，只取兩檔都有成交的日子。看的是相對強弱，不是預測誰會繼續強。"
                 />
               )}
+            </section>
+
+            <section className={`${cardClass} p-4 flex flex-col gap-stack-md`}>
+              <h2 className="font-headline-md text-headline-md text-primary">法人、動能、波動（相對自己的歷史）</h2>
+              <DotPlot
+                nameA={titleOf(symbolA)}
+                nameB={titleOf(symbolB)}
+                rows={[
+                  {
+                    label: '法人',
+                    hint: `近 ${HISTORY_WINDOW} 日三大法人買賣超 ÷ 同期成交量`,
+                    a: { position: historyA.institutional.percentile, text: historyA.institutional.value == null ? DASH : formatSignedPercent(historyA.institutional.value) },
+                    b: { position: historyB.institutional.percentile, text: historyB.institutional.value == null ? DASH : formatSignedPercent(historyB.institutional.value) },
+                  },
+                  {
+                    label: '動能',
+                    hint: `近 ${HISTORY_WINDOW} 日報酬`,
+                    a: { position: historyA.momentum.percentile, text: historyA.momentum.value == null ? DASH : formatSignedPercent(historyA.momentum.value) },
+                    b: { position: historyB.momentum.percentile, text: historyB.momentum.value == null ? DASH : formatSignedPercent(historyB.momentum.value) },
+                  },
+                  {
+                    label: '波動',
+                    hint: `近 ${HISTORY_WINDOW} 日日報酬標準差`,
+                    a: { position: historyA.volatility.percentile, text: historyA.volatility.value == null ? DASH : formatPercent(historyA.volatility.value) },
+                    b: { position: historyB.volatility.percentile, text: historyB.volatility.value == null ? DASH : formatPercent(historyB.volatility.value) },
+                  },
+                ]}
+              />
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                點的位置（0～100）是「現在的讀數在這一檔自己過去所有 {HISTORY_WINDOW} 日讀數裡排第幾百分位」：100＝這檔自己的歷史最高，
+                不是跟另一檔比，也不是好壞。動能高代表近期漲得比自己平常多，波動高代表近期比自己平常更晃，
+                兩者都不代表該買或該賣，所以不合成總分。歷史不足 {HISTORY_MIN_SAMPLES} 個讀數的點不畫（不是畫在 0）；
+                法人只有上市有歷史，且收集多久就只有多久。
+              </p>
             </section>
 
             <div className="overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
