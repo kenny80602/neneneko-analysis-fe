@@ -25,6 +25,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261202-C',
+    date: '2026-12-02',
+    title: '三大法人頁加各法人累計買賣超',
+    items: [
+      {
+        kind: 'new',
+        text:
+          '三大法人頁在合計柱狀圖與逐日表之間多一段：外資、投信、自營商與合計的近 5 日、近 20 日買賣超（張），以及從所選區間第一天起的累計折線。累計的起點是區間第一天、不是歷來庫存；區間不足 5 或 20 天時顯示破折號，不拿較短的天數湊。',
+      },
+    ],
+  },
+  {
     version: '20261202-B',
     date: '2026-12-02',
     title: '個股總覽加「這一檔的型態歷史」',
