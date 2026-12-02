@@ -1,4 +1,4 @@
-import { BIAS_STUDY, biasBucketLabel, computeBias, pickBiasBucket } from './biasStudy';
+import { BIAS_STUDY, INDEX_BIAS_STUDY, biasBucketLabel, computeBias, pickBiasBucket } from './biasStudy';
 
 describe('computeBias', () => {
   it('收盤高於均線時為正', () => {
@@ -23,5 +23,22 @@ describe('pickBiasBucket', () => {
   it('區間標籤', () => {
     expect(biasBucketLabel(BIAS_STUDY.b20[1])).toBe('5～10%');
     expect(biasBucketLabel(BIAS_STUDY.b20[BIAS_STUDY.b20.length - 1])).toBe('30% 以上');
+  });
+});
+
+describe('兩份統計的結構', () => {
+  it('每個區間的下緣遞增、最後一個沒有上限，對照組有樣本', () => {
+    for (const study of [BIAS_STUDY, INDEX_BIAS_STUDY]) {
+      for (const buckets of [study.b5, study.b20]) {
+        const los = buckets.map((b) => b.lo);
+        expect([...los].sort((a, b) => a - b)).toEqual(los);
+        expect(buckets[buckets.length - 1].hi).toBeNull();
+      }
+      expect(study.base.n).toBeGreaterThan(1000);
+    }
+  });
+  it('指數的回檔門檻比個股小，而且會標樣本少', () => {
+    expect(INDEX_BIAS_STUDY.dropA).toBeLessThan(BIAS_STUDY.dropA);
+    expect(INDEX_BIAS_STUDY.minSamples).toBeGreaterThan(0);
   });
 });

@@ -1,19 +1,18 @@
-// 乖離與回檔的歷史統計快照。數字由後端 repo 的 analysis/bias_study 產生（analyze.py → result.json），
-// 這個檔案是照 result.json 轉出來的，不會自己更新：資料變了要重跑再回來改，
+// 乖離與回檔的歷史統計快照。數字由後端 repo 的 analysis/bias_study 產生（analyze.py、index_study.py），
+// 再由 gen_frontend.py 轉成下面 generated 區塊；那一段不要手改，資料變了要重跑再更新，
 // 畫面上寫的日期、樣本與限制不能拿掉。
 //
-// 做法：成交值前 300 檔（實際可用 296 檔）的 Yahoo 還原日 K，約 10 年（2016-12～2026-12）。
 // 乖離 = 收盤 ÷ N 日均線 − 1；事件是「乖離落在某個區間的每一天」，從當天收盤往後看。
 //   ddMed  之後 N 日內收盤相對當天收盤的最低點，取中位數（%，負數，越負回檔越深）。用收盤不用盤中低點。
 //   ddQ25  回檔最差的四分之一的分界（%）：四次裡有一次比這個更深。
-//   p5／p10  N 日內回檔至少 5%／10% 的比例（%）。
+//   pA／pB  N 日內回檔至少 dropA%／dropB% 的比例（%）；門檻依標的不同（個股 5／10、指數 3／5）。
 //   retMed／win  N 日後收盤報酬的中位數與上漲比例（%）。
 
 export interface BiasHorizon {
   ddMed: number;
   ddQ25: number;
-  p5: number;
-  p10: number;
+  pA: number;
+  pB: number;
   retMed: number;
   win: number;
 }
@@ -23,38 +22,32 @@ export interface BiasBucket {
   lo: number;
   /** 乖離上緣（%，不含）；null＝沒有上限。 */
   hi: number | null;
-  /** 落在這個區間的股日數（相鄰日重疊，不是獨立事件數）。 */
+  /** 落在這個區間的交易日數（相鄰日重疊，不是獨立事件數）。 */
   n: number;
   h5: BiasHorizon;
   h10: BiasHorizon;
   h20: BiasHorizon;
 }
 
-export const BIAS_STUDY = {
-  asOf: '2026-12-02',
-  stocks: 296,
+export interface BiasStudy {
+  asOf: string;
+  /** 統計的對象：個股或加權指數。 */
+  subject: string;
+  /** n 的單位：個股是股日，指數是交易日。 */
+  unit: string;
+  /** 回檔機率的兩個門檻（%）。 */
+  dropA: number;
+  dropB: number;
+  /** n 少於這個數字的區間標「樣本少」；0＝不標。 */
+  minSamples: number;
+  method: string;
+  reading: string;
+  limits: string;
   /** 對照組：全部交易日，不分乖離。 */
-  base: { n: 665421, h5: { ddMed: -1.4, ddQ25: -3.8, p5: 18, p10: 5, retMed: 0.2, win: 51 }, h10: { ddMed: -2.4, ddQ25: -5.8, p5: 29, p10: 11, retMed: 0.4, win: 52 }, h20: { ddMed: -3.7, ddQ25: -8.6, p5: 42, p10: 20, retMed: 0.8, win: 54 } } as Omit<BiasBucket, 'lo' | 'hi'>,
-  /** 5 日乖離的區間。 */
-  b5: [
-  { lo: 0, hi: 2, n: 225849, h5: { ddMed: -1.2, ddQ25: -3.0, p5: 13, p10: 3, retMed: 0.0, win: 49 }, h10: { ddMed: -1.9, ddQ25: -4.7, p5: 23, p10: 7, retMed: 0.3, win: 52 }, h20: { ddMed: -3.0, ddQ25: -7.1, p5: 35, p10: 15, retMed: 0.7, win: 54 } },
-  { lo: 2, hi: 4, n: 68452, h5: { ddMed: -2.0, ddQ25: -4.4, p5: 21, p10: 5, retMed: 0.0, win: 49 }, h10: { ddMed: -3.0, ddQ25: -6.4, p5: 34, p10: 12, retMed: 0.5, win: 52 }, h20: { ddMed: -4.5, ddQ25: -9.4, p5: 47, p10: 23, retMed: 1.0, win: 54 } },
-  { lo: 4, hi: 6, n: 24873, h5: { ddMed: -2.5, ddQ25: -5.5, p5: 28, p10: 8, retMed: 0.0, win: 49 }, h10: { ddMed: -3.8, ddQ25: -7.8, p5: 41, p10: 17, retMed: 0.7, win: 53 }, h20: { ddMed: -5.6, ddQ25: -11.1, p5: 53, p10: 29, retMed: 1.5, win: 54 } },
-  { lo: 6, hi: 8, n: 12162, h5: { ddMed: -2.8, ddQ25: -6.5, p5: 34, p10: 11, retMed: -0.0, win: 49 }, h10: { ddMed: -4.3, ddQ25: -8.9, p5: 46, p10: 20, retMed: 0.7, win: 52 }, h20: { ddMed: -6.3, ddQ25: -12.2, p5: 57, p10: 33, retMed: 1.6, win: 54 } },
-  { lo: 8, hi: 10, n: 6833, h5: { ddMed: -3.0, ddQ25: -6.9, p5: 36, p10: 13, retMed: 0.0, win: 49 }, h10: { ddMed: -4.6, ddQ25: -9.5, p5: 48, p10: 23, retMed: 0.8, win: 53 }, h20: { ddMed: -6.6, ddQ25: -13.1, p5: 58, p10: 36, retMed: 2.0, win: 55 } },
-  { lo: 10, hi: 15, n: 5889, h5: { ddMed: -3.2, ddQ25: -7.9, p5: 39, p10: 17, retMed: 0.8, win: 53 }, h10: { ddMed: -4.9, ddQ25: -10.5, p5: 50, p10: 27, retMed: 2.1, win: 56 }, h20: { ddMed: -7.4, ddQ25: -14.3, p5: 60, p10: 39, retMed: 3.3, win: 57 } },
-  { lo: 15, hi: null, n: 1434, h5: { ddMed: -3.0, ddQ25: -8.6, p5: 41, p10: 20, retMed: 2.3, win: 57 }, h10: { ddMed: -5.5, ddQ25: -12.0, p5: 52, p10: 32, retMed: 3.5, win: 58 }, h20: { ddMed: -8.3, ddQ25: -16.2, p5: 62, p10: 44, retMed: 7.4, win: 61 } },
-  ] as BiasBucket[],
-  /** 20 日乖離的區間。 */
-  b20: [
-  { lo: 0, hi: 5, n: 236522, h5: { ddMed: -1.2, ddQ25: -3.0, p5: 12, p10: 3, retMed: 0.0, win: 50 }, h10: { ddMed: -2.0, ddQ25: -4.6, p5: 23, p10: 7, retMed: 0.3, win: 52 }, h20: { ddMed: -3.1, ddQ25: -7.0, p5: 36, p10: 15, retMed: 0.5, win: 53 } },
-  { lo: 5, hi: 10, n: 72970, h5: { ddMed: -2.0, ddQ25: -4.4, p5: 21, p10: 5, retMed: 0.0, win: 49 }, h10: { ddMed: -3.1, ddQ25: -6.6, p5: 35, p10: 12, retMed: 0.4, win: 52 }, h20: { ddMed: -4.7, ddQ25: -9.5, p5: 48, p10: 23, retMed: 0.9, win: 53 } },
-  { lo: 10, hi: 15, n: 27164, h5: { ddMed: -2.7, ddQ25: -5.7, p5: 30, p10: 8, retMed: 0.0, win: 49 }, h10: { ddMed: -4.1, ddQ25: -8.0, p5: 43, p10: 17, retMed: 0.6, win: 52 }, h20: { ddMed: -5.9, ddQ25: -11.4, p5: 55, p10: 30, retMed: 1.3, win: 54 } },
-  { lo: 15, hi: 20, n: 12212, h5: { ddMed: -3.1, ddQ25: -6.7, p5: 36, p10: 11, retMed: 0.1, win: 50 }, h10: { ddMed: -4.7, ddQ25: -9.2, p5: 48, p10: 22, retMed: 0.9, win: 53 }, h20: { ddMed: -6.9, ddQ25: -12.9, p5: 59, p10: 35, retMed: 1.5, win: 53 } },
-  { lo: 20, hi: 30, n: 9330, h5: { ddMed: -3.6, ddQ25: -8.1, p5: 41, p10: 17, retMed: 0.4, win: 51 }, h10: { ddMed: -5.5, ddQ25: -10.8, p5: 53, p10: 28, retMed: 1.2, win: 54 }, h20: { ddMed: -7.9, ddQ25: -14.8, p5: 63, p10: 41, retMed: 2.1, win: 55 } },
-  { lo: 30, hi: null, n: 3860, h5: { ddMed: -4.1, ddQ25: -9.6, p5: 46, p10: 23, retMed: 1.1, win: 54 }, h10: { ddMed: -6.7, ddQ25: -13.1, p5: 57, p10: 35, retMed: 3.3, win: 58 }, h20: { ddMed: -9.8, ddQ25: -17.6, p5: 67, p10: 49, retMed: 4.6, win: 57 } },
-  ] as BiasBucket[],
-};
+  base: Omit<BiasBucket, 'lo' | 'hi'>;
+  b5: BiasBucket[];
+  b20: BiasBucket[];
+}
 
 /** 乖離（%）：收盤相對 N 日均線。資料不足 N 根回 null，不是 0。 */
 export function computeBias(closes: number[], period: number): number | null {
@@ -78,3 +71,70 @@ export function pickBiasBucket(buckets: BiasBucket[], bias: number | null): Bias
 export function biasBucketLabel(bucket: BiasBucket): string {
   return bucket.hi == null ? `${bucket.lo}% 以上` : `${bucket.lo}～${bucket.hi}%`;
 }
+
+// ===== generated by analysis/bias_study/gen_frontend.py =====
+export const BIAS_STUDY: BiasStudy = {
+  asOf: '2026-12-02',
+  subject: '個股',
+  unit: '股日',
+  dropA: 5,
+  dropB: 10,
+  minSamples: 0,
+  method:
+    '成交值前 300 檔（實際可用 296 檔）的還原日 K，約 10 年（2016-12～2026-12）。每一個「乖離落在該區間」的交易日都算一筆，從當天收盤往後看。',
+  reading:
+    '乖離越大，之後 N 日內「碰到的回檔」越深（20 日乖離 15～20% 約是平常的兩倍），這個關係很穩定，2017～2026 每一年都成立；但整體來看 20 日後的報酬中位數並沒有比平常差，多數情況是回檔之後又漲回去（分年看，2017、2018、2021、2022 這幾年的報酬比平常差，空頭年更明顯）——所以這是「預期會晃多大」，不是賣出訊號。',
+  limits:
+    '股票池是現在成交值前 300（存活者偏誤）、這十年長多；相鄰日重疊、同一波漲勢會重複算多筆；沒扣成本；乖離大的股票本來就波動大，回檔深有一部分只是波動大，這裡沒有扣掉。',
+  base: { n: 665421, h5: { ddMed: -1.4, ddQ25: -3.8, pA: 18, pB: 5, retMed: 0.2, win: 51 }, h10: { ddMed: -2.4, ddQ25: -5.8, pA: 29, pB: 11, retMed: 0.4, win: 52 }, h20: { ddMed: -3.7, ddQ25: -8.6, pA: 42, pB: 20, retMed: 0.8, win: 54 } },
+  b5: [
+    { lo: 0, hi: 2, n: 225849, h5: { ddMed: -1.2, ddQ25: -3.0, pA: 13, pB: 3, retMed: 0.0, win: 49 }, h10: { ddMed: -1.9, ddQ25: -4.7, pA: 23, pB: 7, retMed: 0.3, win: 52 }, h20: { ddMed: -3.0, ddQ25: -7.1, pA: 35, pB: 15, retMed: 0.7, win: 54 } },
+    { lo: 2, hi: 4, n: 68452, h5: { ddMed: -2.0, ddQ25: -4.4, pA: 21, pB: 5, retMed: 0.0, win: 49 }, h10: { ddMed: -3.0, ddQ25: -6.4, pA: 34, pB: 12, retMed: 0.5, win: 52 }, h20: { ddMed: -4.5, ddQ25: -9.4, pA: 47, pB: 23, retMed: 1.0, win: 54 } },
+    { lo: 4, hi: 6, n: 24873, h5: { ddMed: -2.5, ddQ25: -5.5, pA: 28, pB: 8, retMed: 0.0, win: 49 }, h10: { ddMed: -3.8, ddQ25: -7.8, pA: 41, pB: 17, retMed: 0.7, win: 53 }, h20: { ddMed: -5.6, ddQ25: -11.1, pA: 53, pB: 29, retMed: 1.5, win: 54 } },
+    { lo: 6, hi: 8, n: 12162, h5: { ddMed: -2.8, ddQ25: -6.5, pA: 34, pB: 11, retMed: -0.0, win: 49 }, h10: { ddMed: -4.3, ddQ25: -8.9, pA: 46, pB: 20, retMed: 0.7, win: 52 }, h20: { ddMed: -6.3, ddQ25: -12.2, pA: 57, pB: 33, retMed: 1.6, win: 54 } },
+    { lo: 8, hi: 10, n: 6833, h5: { ddMed: -3.0, ddQ25: -6.9, pA: 36, pB: 13, retMed: 0.0, win: 49 }, h10: { ddMed: -4.6, ddQ25: -9.5, pA: 48, pB: 23, retMed: 0.8, win: 53 }, h20: { ddMed: -6.6, ddQ25: -13.1, pA: 58, pB: 36, retMed: 2.0, win: 55 } },
+    { lo: 10, hi: 15, n: 5889, h5: { ddMed: -3.2, ddQ25: -7.9, pA: 39, pB: 17, retMed: 0.8, win: 53 }, h10: { ddMed: -4.9, ddQ25: -10.5, pA: 50, pB: 27, retMed: 2.1, win: 56 }, h20: { ddMed: -7.4, ddQ25: -14.3, pA: 60, pB: 39, retMed: 3.3, win: 57 } },
+    { lo: 15, hi: null, n: 1434, h5: { ddMed: -3.0, ddQ25: -8.6, pA: 41, pB: 20, retMed: 2.3, win: 57 }, h10: { ddMed: -5.5, ddQ25: -12.0, pA: 52, pB: 32, retMed: 3.5, win: 58 }, h20: { ddMed: -8.3, ddQ25: -16.2, pA: 62, pB: 44, retMed: 7.4, win: 61 } },
+  ],
+  b20: [
+    { lo: 0, hi: 5, n: 236522, h5: { ddMed: -1.2, ddQ25: -3.0, pA: 12, pB: 3, retMed: 0.0, win: 50 }, h10: { ddMed: -2.0, ddQ25: -4.6, pA: 23, pB: 7, retMed: 0.3, win: 52 }, h20: { ddMed: -3.1, ddQ25: -7.0, pA: 36, pB: 15, retMed: 0.5, win: 53 } },
+    { lo: 5, hi: 10, n: 72970, h5: { ddMed: -2.0, ddQ25: -4.4, pA: 21, pB: 5, retMed: 0.0, win: 49 }, h10: { ddMed: -3.1, ddQ25: -6.6, pA: 35, pB: 12, retMed: 0.4, win: 52 }, h20: { ddMed: -4.7, ddQ25: -9.5, pA: 48, pB: 23, retMed: 0.9, win: 53 } },
+    { lo: 10, hi: 15, n: 27164, h5: { ddMed: -2.7, ddQ25: -5.7, pA: 30, pB: 8, retMed: 0.0, win: 49 }, h10: { ddMed: -4.1, ddQ25: -8.0, pA: 43, pB: 17, retMed: 0.6, win: 52 }, h20: { ddMed: -5.9, ddQ25: -11.4, pA: 55, pB: 30, retMed: 1.3, win: 54 } },
+    { lo: 15, hi: 20, n: 12212, h5: { ddMed: -3.1, ddQ25: -6.7, pA: 36, pB: 11, retMed: 0.1, win: 50 }, h10: { ddMed: -4.7, ddQ25: -9.2, pA: 48, pB: 22, retMed: 0.9, win: 53 }, h20: { ddMed: -6.9, ddQ25: -12.9, pA: 59, pB: 35, retMed: 1.5, win: 53 } },
+    { lo: 20, hi: 30, n: 9330, h5: { ddMed: -3.6, ddQ25: -8.1, pA: 41, pB: 17, retMed: 0.4, win: 51 }, h10: { ddMed: -5.5, ddQ25: -10.8, pA: 53, pB: 28, retMed: 1.2, win: 54 }, h20: { ddMed: -7.9, ddQ25: -14.8, pA: 63, pB: 41, retMed: 2.1, win: 55 } },
+    { lo: 30, hi: null, n: 3860, h5: { ddMed: -4.1, ddQ25: -9.6, pA: 46, pB: 23, retMed: 1.1, win: 54 }, h10: { ddMed: -6.7, ddQ25: -13.1, pA: 57, pB: 35, retMed: 3.3, win: 58 }, h20: { ddMed: -9.8, ddQ25: -17.6, pA: 67, pB: 49, retMed: 4.6, win: 57 } },
+  ],
+};
+
+export const INDEX_BIAS_STUDY: BiasStudy = {
+  asOf: '2026-12-02',
+  subject: '加權指數',
+  unit: '交易日',
+  dropA: 3,
+  dropB: 5,
+  minSamples: 100,
+  method:
+    '加權指數（Yahoo ^TWII）日 K，1998～2026 年，約 7,047 個交易日，含 2000 與 2008 兩次大空頭。指數不用還原除權息。回檔的門檻用 3%／5%：指數的波動比個股小很多，沿用個股的 5%／10% 幾乎碰不到。',
+  reading:
+    '跟個股相反：指數乖離大之後，回檔並沒有比平常深，之後的報酬中位數反而偏正——強勢上漲之後常見的是續漲，不是反轉。這份統計沒有找到「乖離大就會回檔」的證據，所以不要把它讀成賣出訊號。',
+  limits:
+    '樣本很少：20 日乖離 8% 以上全部只有 95 個交易日、5 日乖離 4% 以上只有 58 個，而且集中在 1999～2003、2009、2026 這幾段大反彈，一次大行情就會重複算好幾天，不能當規律；標「樣本少」的列（少於 100 個交易日）請只當參考。1998 年以來整體偏多；沒扣成本。櫃買指數沒有足夠的歷史（後端只有 2025-01 起），這份只做加權。',
+  base: { n: 7047, h5: { ddMed: -0.8, ddQ25: -2.2, pA: 17, pB: 7, retMed: 0.3, win: 55 }, h10: { ddMed: -1.4, ddQ25: -3.5, pA: 30, pB: 16, retMed: 0.6, win: 57 }, h20: { ddMed: -2.3, ddQ25: -5.3, pA: 43, pB: 27, retMed: 1.0, win: 57 } },
+  b5: [
+    { lo: 0, hi: 1, n: 2294, h5: { ddMed: -0.7, ddQ25: -1.8, pA: 12, pB: 4, retMed: 0.3, win: 56 }, h10: { ddMed: -1.1, ddQ25: -2.9, pA: 24, pB: 11, retMed: 0.6, win: 58 }, h20: { ddMed: -1.9, ddQ25: -4.3, pA: 37, pB: 21, retMed: 1.1, win: 59 } },
+    { lo: 1, hi: 2, n: 1105, h5: { ddMed: -0.6, ddQ25: -2.0, pA: 14, pB: 6, retMed: 0.3, win: 56 }, h10: { ddMed: -1.2, ddQ25: -3.1, pA: 27, pB: 14, retMed: 0.7, win: 58 }, h20: { ddMed: -2.1, ddQ25: -5.1, pA: 40, pB: 26, retMed: 1.3, win: 58 } },
+    { lo: 2, hi: 3, n: 302, h5: { ddMed: -0.7, ddQ25: -2.1, pA: 18, pB: 9, retMed: 0.7, win: 61 }, h10: { ddMed: -1.5, ddQ25: -4.4, pA: 33, pB: 21, retMed: 1.3, win: 61 }, h20: { ddMed: -2.3, ddQ25: -6.7, pA: 45, pB: 32, retMed: 1.3, win: 58 } },
+    { lo: 3, hi: 4, n: 118, h5: { ddMed: -0.8, ddQ25: -2.3, pA: 20, pB: 11, retMed: 1.1, win: 63 }, h10: { ddMed: -1.4, ddQ25: -3.6, pA: 28, pB: 20, retMed: 1.8, win: 62 }, h20: { ddMed: -2.1, ddQ25: -7.1, pA: 44, pB: 36, retMed: 1.4, win: 60 } },
+    { lo: 4, hi: 6, n: 45, h5: { ddMed: -1.1, ddQ25: -3.0, pA: 27, pB: 13, retMed: 0.8, win: 60 }, h10: { ddMed: -2.0, ddQ25: -4.6, pA: 36, pB: 24, retMed: 1.2, win: 62 }, h20: { ddMed: -2.4, ddQ25: -5.4, pA: 42, pB: 36, retMed: 3.5, win: 60 } },
+    { lo: 6, hi: null, n: 13, h5: { ddMed: -1.6, ddQ25: -3.6, pA: 31, pB: 23, retMed: 0.8, win: 54 }, h10: { ddMed: -2.1, ddQ25: -8.3, pA: 46, pB: 31, retMed: 1.0, win: 69 }, h20: { ddMed: -3.1, ddQ25: -16.0, pA: 54, pB: 38, retMed: 3.1, win: 62 } },
+  ],
+  b20: [
+    { lo: 0, hi: 2, n: 2097, h5: { ddMed: -0.7, ddQ25: -1.8, pA: 13, pB: 4, retMed: 0.2, win: 55 }, h10: { ddMed: -1.2, ddQ25: -3.1, pA: 26, pB: 11, retMed: 0.5, win: 56 }, h20: { ddMed: -2.0, ddQ25: -4.3, pA: 37, pB: 21, retMed: 0.6, win: 56 } },
+    { lo: 2, hi: 4, n: 1323, h5: { ddMed: -0.6, ddQ25: -1.6, pA: 11, pB: 4, retMed: 0.4, win: 58 }, h10: { ddMed: -1.1, ddQ25: -2.6, pA: 20, pB: 11, retMed: 0.6, win: 58 }, h20: { ddMed: -1.8, ddQ25: -4.4, pA: 36, pB: 22, retMed: 1.1, win: 59 } },
+    { lo: 4, hi: 6, n: 435, h5: { ddMed: -0.5, ddQ25: -2.1, pA: 15, pB: 6, retMed: 0.7, win: 62 }, h10: { ddMed: -1.2, ddQ25: -3.2, pA: 27, pB: 13, retMed: 1.3, win: 63 }, h20: { ddMed: -2.0, ddQ25: -4.6, pA: 37, pB: 23, retMed: 2.4, win: 65 } },
+    { lo: 6, hi: 8, n: 174, h5: { ddMed: -0.8, ddQ25: -1.8, pA: 16, pB: 7, retMed: 1.0, win: 67 }, h10: { ddMed: -1.3, ddQ25: -3.4, pA: 26, pB: 15, retMed: 1.6, win: 63 }, h20: { ddMed: -2.0, ddQ25: -5.1, pA: 41, pB: 25, retMed: 2.1, win: 64 } },
+    { lo: 8, hi: 10, n: 63, h5: { ddMed: -1.5, ddQ25: -2.2, pA: 16, pB: 5, retMed: 0.6, win: 60 }, h10: { ddMed: -1.6, ddQ25: -2.8, pA: 24, pB: 10, retMed: 2.6, win: 76 }, h20: { ddMed: -1.7, ddQ25: -3.7, pA: 32, pB: 17, retMed: 9.5, win: 84 } },
+    { lo: 10, hi: null, n: 32, h5: { ddMed: -2.0, ddQ25: -3.4, pA: 38, pB: 12, retMed: 1.2, win: 59 }, h10: { ddMed: -3.0, ddQ25: -4.0, pA: 50, pB: 16, retMed: 2.0, win: 69 }, h20: { ddMed: -3.0, ddQ25: -4.6, pA: 50, pB: 25, retMed: 5.5, win: 72 } },
+  ],
+};
+// ===== end generated =====

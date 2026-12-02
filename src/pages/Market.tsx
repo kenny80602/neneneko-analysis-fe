@@ -32,6 +32,8 @@ import {
 } from '../api/twse';
 import { IndexKDDay, Market as MarketCode, MarketMarginSummary, TWSEVolumeRank } from '../api/types';
 import { bollinger, Candle, percentB } from '../utils/chart';
+import BiasPullbackCard from '../components/BiasPullbackCard';
+import { INDEX_BIAS_STUDY } from '../utils/biasStudy';
 import { useSymbol } from '../context/SymbolContext';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useStockScores } from '../hooks/useStockScores';
@@ -1064,6 +1066,15 @@ function IndexPatternPanel({ market, indexName }: { market: MarketCode; indexNam
       {(result.data?.synthetic_bars ?? 0) > 0 && (
         <p className="font-body-sm text-body-sm text-on-surface-variant">
           其中 {result.data?.synthetic_bars} 個交易日沒有開高低價（用收盤價頂替，K 棒沒有影線），那段的型態與缺口只是近似。
+        </p>
+      )}
+      {quotes.length > 0 && market === 'TWSE' && (
+        <BiasPullbackCard quotes={quotes} study={INDEX_BIAS_STUDY} />
+      )}
+      {quotes.length > 0 && market !== 'TWSE' && (
+        <p className="font-body-sm text-body-sm text-on-surface-variant">
+          「乖離與回檔」的歷史統計只做加權指數：櫃買指數沒有足夠的歷史（後端只有 2025-01 起，約 460 個交易日），
+          拿來統計樣本太少。
         </p>
       )}
       {quotes.length > 0 && (

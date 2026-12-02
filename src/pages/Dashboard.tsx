@@ -5,6 +5,7 @@ import PageState from '../components/PageState';
 import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
 import BiasPullbackCard from '../components/BiasPullbackCard';
+import { BIAS_STUDY } from '../utils/biasStudy';
 import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
 import VolumeProfileCard from '../components/VolumeProfileCard';
@@ -618,7 +619,7 @@ export default function Dashboard() {
             )}
 
             {!history.loading && !history.error && (
-              <BiasPullbackCard quotes={history.data?.quotes ?? []} />
+              <BiasPullbackCard quotes={history.data?.quotes ?? []} study={BIAS_STUDY} />
             )}
 
             <section className={`${cardClass} p-6 flex flex-col gap-stack-md`}>
