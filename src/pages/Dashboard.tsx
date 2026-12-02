@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader';
 import PageState from '../components/PageState';
 import ScoreCard from '../components/ScoreCard';
 import StatCard from '../components/StatCard';
+import PatternStatsCard from '../components/PatternStatsCard';
 import PriceChart from '../components/PriceChart';
 import SymbolSearch from '../components/SymbolSearch';
 import TrendChart from '../components/TrendChart';
@@ -604,6 +605,10 @@ export default function Dashboard() {
                 patterns={patterns.data}
                 patternsError={patterns.error}
               />
+            )}
+
+            {!history.loading && !history.error && !patterns.loading && (
+              <PatternStatsCard patterns={patterns.data} />
             )}
 
             <section className={`${cardClass} p-6 flex flex-col gap-stack-md`}>
