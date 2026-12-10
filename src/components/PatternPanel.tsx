@@ -321,7 +321,7 @@ function PatternRow({ pattern, visible, selected, showHitRate, onClick }: Patter
         <span className="text-on-surface-variant font-body-sm text-body-sm">（{directionLabel(pattern.direction)}）</span>
         {!confirmed && (
           <span className="ml-2 px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-body-sm text-body-sm">
-            形成中
+            {pattern.provisional ? '形成中·右肩未定' : '形成中'}
           </span>
         )}
         {pattern.failed && (

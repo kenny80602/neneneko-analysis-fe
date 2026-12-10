@@ -158,6 +158,8 @@ export interface ChartPattern {
   kind: PatternKind;
   // forming＝形狀出來、還沒收盤突破關鍵線；confirmed＝已收盤突破（跌破）。確認之前不預設立場。
   status: 'forming' | 'confirmed';
+  // 頭肩的右肩還沒被反彈（回落）確認：之後再破低（創高）右肩會跟著移動，型態也可能整個不成立。
+  provisional: boolean;
   // 預期的方向，確認之後是實際突破的方向。neutral 是還沒突破的對稱三角、喇叭、箱型。
   direction: 'up' | 'down' | 'neutral';
   // 構成型態的轉折點，依時間。

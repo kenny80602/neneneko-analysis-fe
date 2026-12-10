@@ -206,11 +206,12 @@ export interface PatternHitRate {
   hi: number;
 }
 
-export const PATTERN_HIT_RATE_ASOF = '2026-11-24';
+// 頭肩兩列在偵測規則放寬（允許夾小波動）後於 2026-12-10 用同一套去重方法重算。
+export const PATTERN_HIT_RATE_ASOF = '2026-11-24（頭肩兩種 2026-12-10 重算）';
 
 const HIT_RATES: Record<string, PatternHitRate> = {
   'triple_top:down': { hit: 36, total: 60, lo: 47, hi: 71 },
-  'head_shoulders_top:down': { hit: 66, total: 131, lo: 42, hi: 59 },
+  'head_shoulders_top:down': { hit: 103, total: 279, lo: 31, hi: 43 },
   'triangle_ascending:down': { hit: 61, total: 108, lo: 47, hi: 65 },
   'triangle_symmetrical:down': { hit: 57, total: 174, lo: 26, hi: 40 },
   'double_top:down': { hit: 328, total: 496, lo: 62, hi: 70 },
@@ -218,7 +219,7 @@ const HIT_RATES: Record<string, PatternHitRate> = {
   'flag_bear:down': { hit: 59, total: 183, lo: 26, hi: 39 },
   'flag_bull:up': { hit: 59, total: 128, lo: 38, hi: 55 },
   'rectangle:down': { hit: 570, total: 710, lo: 77, hi: 83 },
-  'head_shoulders_bottom:up': { hit: 52, total: 111, lo: 38, hi: 56 },
+  'head_shoulders_bottom:up': { hit: 75, total: 183, lo: 34, hi: 48 },
   'double_bottom:up': { hit: 265, total: 400, lo: 61, hi: 71 },
   'triple_bottom:up': { hit: 34, total: 56, lo: 48, hi: 72 },
 };
