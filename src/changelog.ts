@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-G',
+    date: '2026-12-24',
+    title: '大盤實例標出均量與價量增減百分比',
+    items: [{ kind: 'new', text: '圖上標出前後均量與增減幅，下方列出量增減不同幅度時，之後 20 天的平均漲跌與下跌機率。' }],
+  },
+  {
     version: '20261224-F',
     date: '2026-12-24',
     title: '量價背離說明頁加上大盤實例',
