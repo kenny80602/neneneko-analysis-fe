@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-C',
+    date: '2026-12-24',
+    title: '預測K 的 5 日與 20 日分成兩顆按鈕',
+    items: [{ kind: 'change', text: '原本要連按同一顆才切得到 20 日，改成兩顆並排，再按一次關閉。' }],
+  },
+  {
     version: '20261224-B',
     date: '2026-12-24',
     title: '預測K 的「移出」與「預測」標記改得更明顯',

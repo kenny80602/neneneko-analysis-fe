@@ -501,17 +501,19 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
           >
             波動區間
           </button>
-          {showHitRate && (
-            <button
-              type="button"
-              onClick={() => setAnalogWindow((value) => (value === null ? 5 : value === 5 ? 20 : null))}
-              aria-pressed={analogWindow !== null}
-              title="預測 K：找過去最像最近 5 根（再按一次改 20 根）的走勢，取它們隔天的中位數。回測方向命中率約 51%，跟丟銅板差不多"
-              className={`${intervalButton(analogWindow !== null)} border border-outline-variant`}
-            >
-              預測K{analogWindow ? `（${analogWindow}日）` : ''}
-            </button>
-          )}
+          {showHitRate &&
+            ([5, 20] as const).map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => setAnalogWindow((value) => (value === size ? null : size))}
+                aria-pressed={analogWindow === size}
+                title={`預測下一根 K：找過去最像最近 ${size} 根的走勢，取它們隔天的中位數。回測方向命中率 ${ANALOG_HIT_RATE[size]}%，跟丟銅板差不多`}
+                className={`${intervalButton(analogWindow === size)} border border-outline-variant`}
+              >
+                預測K {size}日
+              </button>
+            ))}
           <button
             type="button"
             onClick={() => setShowGaps((value) => !value)}
