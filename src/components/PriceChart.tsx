@@ -652,14 +652,14 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
         <p className="font-body-sm text-body-sm text-on-surface-variant">
           {analog ? (
             <>
-              <span className="text-on-surface font-semibold">預測 K（虛線）：</span>
+              <span className="text-predict font-semibold">預測 K（藍色）：</span>
               開 {formatPrice(analog.open)}、高 {formatPrice(analog.high)}、低 {formatPrice(analog.low)}、收{' '}
               {formatPrice(analog.close)}。取最像最近 {analogWindow} 根的 {analog.matches} 段歷史，其中 {analog.ups}{' '}
               段隔天收漲。
               <span className="text-error">
                 回測（300 檔、約 10 年）猜對漲跌方向只有 {ANALOG_HIT_RATE[analogWindow]}%，跟丟銅板差不多，不要當買賣依據。
               </span>
-              中空是收高於開、實心是收低於開；框起來的是拿來比對的 K 棒，「移出」那根明天會換掉。
+              中空是收高於開、實心是收低於開；框起來的是拿來比對的 K 棒，<span className="text-predict-drop font-semibold">琥珀色「移出」</span>那根明天會換掉。
             </>
           ) : interval !== 'day' ? (
             '預測 K 只支援日線。'
@@ -972,32 +972,32 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
             const x = centerX(view.length);
             const top = scale.y(Math.max(analog.open, analog.close));
             const bottom = scale.y(Math.min(analog.open, analog.close));
+            const column = Math.max(step, 8);
+            const height = PRICE_BOTTOM - PRICE_TOP;
             return (
-              <g className="stroke-pattern-neutral fill-pattern-neutral">
+              <g>
                 <rect
                   x={centerX(first) - step / 2}
                   y={PRICE_TOP}
                   width={step * analogWindow}
-                  height={PRICE_BOTTOM - PRICE_TOP}
-                  fillOpacity="0.06"
+                  height={height}
+                  className="fill-predict stroke-predict"
+                  fillOpacity="0.05"
                   strokeOpacity="0.5"
                   strokeDasharray="4 3"
                 />
-                <text x={centerX(first)} y={PRICE_BOTTOM - 4} fontSize="11" textAnchor="middle" stroke="none">
-                  移出
-                </text>
-                <line x1={x} y1={scale.y(analog.high)} x2={x} y2={scale.y(analog.low)} strokeDasharray="3 2" />
-                <rect
-                  x={x - bodyWidth / 2}
-                  y={top}
-                  width={bodyWidth}
-                  height={Math.max(1, bottom - top)}
-                  strokeDasharray="3 2"
-                  fillOpacity={analog.close >= analog.open ? 0 : 0.45}
-                />
-                <text x={x} y={scale.y(analog.high) - 5} fontSize="11" textAnchor="middle" stroke="none">
-                  預測
-                </text>
+                <rect x={centerX(first) - column / 2} y={PRICE_TOP} width={column} height={height} className="fill-predict-drop" fillOpacity="0.28" />
+                <rect x={x - column / 2} y={PRICE_TOP} width={column} height={height} className="fill-predict" fillOpacity="0.2" />
+                <g className="fill-predict stroke-predict" strokeWidth="1.8">
+                  <line x1={x} y1={scale.y(analog.high)} x2={x} y2={scale.y(analog.low)} />
+                  <rect
+                    x={x - bodyWidth / 2}
+                    y={top}
+                    width={bodyWidth}
+                    height={Math.max(1, bottom - top)}
+                    fillOpacity={analog.close >= analog.open ? 0 : 1}
+                  />
+                </g>
               </g>
             );
           })()}
@@ -1239,6 +1239,13 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
           </text>
         ))}
 
+        {analog && analogWindow && view.length >= analogWindow && (
+          <>
+            <ChartBadge x={centerX(view.length - analogWindow)} y={PRICE_BOTTOM - 20} text="移出" className="fill-predict-drop" />
+            <ChartBadge x={centerX(view.length)} y={PRICE_BOTTOM - 20} text="預測" className="fill-predict" />
+          </>
+        )}
+
         <line
           x1={LEFT}
           y1={VOLUME_BOTTOM}
@@ -1300,6 +1307,18 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
         當日無成交的交易日不畫，收盤價未還原權值，跨除權息日的均線與漲幅會有落差。
       </p>
     </section>
+  );
+}
+
+/** 實心底的圖上標籤：小字直接寫在圖上會被 K 棒吃掉。 */
+function ChartBadge({ x, y, text, className }: { x: number; y: number; text: string; className: string }) {
+  return (
+    <g>
+      <rect x={x - 17} y={y} width="34" height="18" rx="4" className={className} />
+      <text x={x} y={y + 13} fontSize="12" fontWeight="700" textAnchor="middle" className="fill-surface-container-lowest">
+        {text}
+      </text>
+    </g>
   );
 }
 

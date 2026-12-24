@@ -62,6 +62,9 @@
     --c-pattern-down: 200 80 0;
     --c-pattern-neutral: 123 31 162;
     --c-pattern-gap: 176 112 0;
+    /* 預測 K 與「移出」標記：兩者要一眼分得開，也避開漲跌紅綠 */
+    --c-predict: 29 78 216;
+    --c-predict-drop: 180 83 9;
     /* 壓力支撐：靛藍與洋紅，避開 K 棒的紅綠與型態用的青、橘、紫、琥珀 */
     --c-level-support: 37 99 235;
     --c-level-resistance: 192 38 122;
@@ -125,6 +128,8 @@
     --c-pattern-down: 255 171 64;
     --c-pattern-neutral: 206 147 216;
     --c-pattern-gap: 255 202 40;
+    --c-predict: 96 165 250;
+    --c-predict-drop: 251 191 36;
     --c-level-support: 130 177 255;
     --c-level-resistance: 255 128 171;
     --c-secondary: 95 219 150;

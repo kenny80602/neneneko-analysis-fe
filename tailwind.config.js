@@ -48,6 +48,8 @@ module.exports = {
         "level-support": "rgb(var(--c-level-support) / <alpha-value>)",
         "outline": "rgb(var(--c-outline) / <alpha-value>)",
         "outline-variant": "rgb(var(--c-outline-variant) / <alpha-value>)",
+        "predict": "rgb(var(--c-predict) / <alpha-value>)",
+        "predict-drop": "rgb(var(--c-predict-drop) / <alpha-value>)",
         "primary": "rgb(var(--c-primary) / <alpha-value>)",
         "primary-container": "rgb(var(--c-primary-container) / <alpha-value>)",
         "primary-fixed": "rgb(var(--c-primary-fixed) / <alpha-value>)",
