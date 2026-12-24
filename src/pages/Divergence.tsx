@@ -14,6 +14,70 @@ const STOCK_ROWS = [
   { name: '價破底、量沒縮（對照）', count: '12,987', excess: '-0.60%', down: '44%' },
 ];
 
+// 示意圖的座標是手畫的，不是哪一檔的真實走勢。底背離的價格線是頂背離上下翻轉。
+const XS = [20, 60, 100, 140, 180, 220, 260, 310, 345, 380];
+const TOP_YS = [130, 100, 55, 95, 115, 92, 70, 35, 60, 75];
+// 成交量長條高度：第一個高（低）點附近大、第二個附近小。
+const VOLUMES = [22, 36, 58, 30, 20, 24, 28, 30, 22, 18];
+const FIRST = 2;
+const SECOND = 7;
+
+function Schematic({ kind }: { kind: 'top' | 'bottom' }) {
+  const top = kind === 'top';
+  const ys = top ? TOP_YS : TOP_YS.map((y) => 185 - y);
+  const labelY = (i: number) => (top ? ys[i] - 12 : ys[i] + 22);
+  const volumeTop = (i: number) => 250 - VOLUMES[i];
+  const caption = top ? '價格創新高，量反而變少' : '價格破新低，量反而變少';
+
+  return (
+    <figure className="flex flex-col gap-stack-sm">
+      <svg viewBox="0 0 400 276" className="w-full h-auto" role="img" aria-label={`${top ? '頂' : '底'}背離示意圖：${caption}`}>
+        <text x="4" y="14" fontSize="13" className="font-body-sm fill-on-surface-variant">價格</text>
+        <text x="4" y="182" fontSize="13" className="font-body-sm fill-on-surface-variant">成交量</text>
+        <line x1="0" y1="168" x2="400" y2="168" className="stroke-outline-variant" />
+        <line x1="0" y1="250" x2="400" y2="250" className="stroke-outline-variant" />
+
+        <polyline
+          points={XS.map((x, i) => `${x},${ys[i]}`).join(' ')}
+          fill="none"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          className="stroke-primary"
+        />
+        {XS.map((x, i) => (
+          <rect
+            key={x}
+            x={x - 11}
+            y={volumeTop(i)}
+            width="22"
+            height={VOLUMES[i]}
+            className={i === FIRST || i === SECOND ? 'fill-predict-drop' : 'fill-outline-variant'}
+          />
+        ))}
+
+        {/* 兩條虛線的斜率相反，就是「背離」 */}
+        <g className="stroke-predict-drop" strokeWidth="2" strokeDasharray="6 4">
+          <line x1={XS[FIRST]} y1={ys[FIRST]} x2={XS[SECOND]} y2={ys[SECOND]} />
+          <line x1={XS[FIRST]} y1={volumeTop(FIRST) - 6} x2={XS[SECOND]} y2={volumeTop(SECOND) - 6} />
+        </g>
+        {[FIRST, SECOND].map((i) => (
+          <g key={i}>
+            <circle cx={XS[i]} cy={ys[i]} r="5" className="fill-predict-drop" />
+            <text x={XS[i]} y={labelY(i)} fontSize="13" fontWeight="700" textAnchor="middle" className="fill-on-surface">
+              {i === FIRST ? (top ? '前高' : '前低') : top ? '新高' : '新低'}
+            </text>
+          </g>
+        ))}
+        <text x={XS[FIRST]} y="268" fontSize="13" textAnchor="middle" className="fill-on-surface">量大</text>
+        <text x={XS[SECOND]} y="268" fontSize="13" textAnchor="middle" className="fill-on-surface">量小</text>
+      </svg>
+      <figcaption className="text-center font-body-md text-body-md text-on-surface">
+        <span className="font-semibold">{top ? '頂背離' : '底背離'}</span>：{caption}
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function DivergencePage() {
   return (
     <>
@@ -29,6 +93,14 @@ export default function DivergencePage() {
             <li>頂背離（價漲量縮）：價格高過前一個高點，量卻比當時少。傳統解讀是追價的人變少。</li>
             <li>底背離（價跌量縮）：價格低過前一個低點，量卻比當時少。傳統解讀是賣壓減輕。</li>
           </ul>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-stack-lg">
+            <Schematic kind="top" />
+            <Schematic kind="bottom" />
+          </div>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            示意圖，不是真實走勢。頂背離的兩條虛線一上一下；底背離的兩條都往下，「背離」指的是價格破了新低，
+            量（賣壓）卻沒有跟著放大。
+          </p>
         </section>
 
         <section className={CARD}>

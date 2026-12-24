@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-E',
+    date: '2026-12-24',
+    title: '量價背離說明頁加示意圖',
+    items: [{ kind: 'change', text: '用兩張圖畫出頂背離與底背離：上面是價格、下面是成交量。' }],
+  },
+  {
     version: '20261224-D',
     date: '2026-12-24',
     title: '量價背離：K 線上方顯示目前狀態，新增說明頁',
