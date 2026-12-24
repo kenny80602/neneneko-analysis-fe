@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import IndexDivergenceExample from '../components/IndexDivergenceExample';
 import PageHeader from '../components/PageHeader';
 
 const CARD = 'rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6 shadow-sm flex flex-col gap-stack-sm';
@@ -101,6 +102,11 @@ export default function DivergencePage() {
             示意圖，不是真實走勢。頂背離的兩條虛線一上一下；底背離的兩條都往下，「背離」指的是價格破了新低，
             量（賣壓）卻沒有跟著放大。
           </p>
+        </section>
+
+        <section className={CARD}>
+          <h3 className="font-headline-md text-headline-md text-primary">大盤實例（加權指數）</h3>
+          <IndexDivergenceExample />
         </section>
 
         <section className={CARD}>

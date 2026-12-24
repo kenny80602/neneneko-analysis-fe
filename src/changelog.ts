@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-F',
+    date: '2026-12-24',
+    title: '量價背離說明頁加上大盤實例',
+    items: [{ kind: 'new', text: '用加權指數的實際日 K 畫出發生過的背離與之後 20 天走勢，列出全部實例可點選切換。' }],
+  },
+  {
     version: '20261224-E',
     date: '2026-12-24',
     title: '量價背離說明頁加示意圖',
