@@ -9,6 +9,7 @@ import BelowMA from './pages/BelowMA';
 import Calendar from './pages/Calendar';
 import Changelog from './pages/Changelog';
 import ChartPatterns from './pages/ChartPatterns';
+import Divergence from './pages/Divergence';
 import DailyQuotes from './pages/DailyQuotes';
 import Dashboard from './pages/Dashboard';
 import Compare from './pages/Compare';
@@ -67,6 +68,7 @@ function App() {
               <Route path="/line-preview" element={<LinePreview />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/patterns" element={<ChartPatterns />} />
+              <Route path="/divergence" element={<Divergence />} />
               <Route path="/changelog" element={<Changelog />} />
               <Route path="/schedules" element={<Schedules />} />
               <Route path="/settings" element={<Settings />} />

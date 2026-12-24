@@ -78,6 +78,7 @@ const NAV_GROUPS: NavGroup[] = [
       { icon: 'notifications_active', label: '多喵 Alert', path: '/alert' },
       { icon: 'preview', label: 'LINE 訊息預覽', path: '/line-preview' },
       { icon: 'category', label: '技術型態圖鑑', path: '/patterns' },
+      { icon: 'compare_arrows', label: '量價背離', path: '/divergence' },
       { icon: 'menu_book', label: '研究報告', path: '/reports' },
       { icon: 'schedule', label: '排程', path: '/schedules' },
       { icon: 'settings', label: '設定', path: '/settings' },

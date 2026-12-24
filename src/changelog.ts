@@ -25,6 +25,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-D',
+    date: '2026-12-24',
+    title: '量價背離：K 線上方顯示目前狀態，新增說明頁',
+    items: [
+      { kind: 'new', text: '個股總覽與市場概況的 K 線圖上方顯示目前是否有頂背離（價創高、量縮）或底背離（價破底、量縮）。' },
+      { kind: 'new', text: '新增「量價背離」說明頁，列出判斷方式與回測結果：量縮跟量沒縮的後續表現幾乎一樣，只當現況描述。' },
+    ],
+  },
+  {
     version: '20261224-C',
     date: '2026-12-24',
     title: '預測K 的 5 日與 20 日分成兩顆按鈕',

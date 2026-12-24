@@ -824,6 +824,12 @@ POST   /ledger/imports            從自選股持股匯入
 - 不要升級成買賣訊號或寫進 LINE 推播。改比對方式要重跑回測並更新 `ANALOG_HIT_RATE`。
 - 前端收盤價未還原權值，下一根超過 ±11% 的歷史片段會剔除。
 
+## 量價背離（K 線上方狀態列、`/divergence`）
+
+2026-12-24 加的。判斷在 `utils/divergence.ts`（前端算），個股與指數共用 `PriceChart`，所以兩邊都有。
+定義（±5 根高低點、距今 10～60 根、近 5 日均量 < 前高附近的 80%）**要跟後端 `analysis/divergence_study/analyze.py` 一致**，
+改定義要重跑並更新 `pages/Divergence.tsx` 的數字。回測：量縮與量沒縮的後續表現幾乎一樣，**只描述現況，不標警示色、不寫成買賣訊號**。
+
 ## 指數 KD（`/market` 的「大盤信用交易」區塊最上面）
 
 2026-11-13 加的，起因是使用者想要「KD 接近 80 就警示、可以分批減碼」。`GET /stocks/margin/credit/kd?market=` 回

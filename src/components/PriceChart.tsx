@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import ChartControls from './ChartControls';
 import { ChartPatterns, DailyQuote, PriceLevel } from '../api/types';
 import PatternPanel from './PatternPanel';
+import DivergenceStatus from './DivergenceStatus';
+import { volumeDivergence } from '../utils/divergence';
 import { useChartViewport } from '../hooks/useChartViewport';
 import {
   ANALOG_HIT_RATE,
@@ -141,6 +143,8 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
     () => (interval === 'day' ? candles : toCandles(quotes, 'day')),
     [candles, quotes, interval]
   );
+  // 狀態列講的是「現在」，固定看全部日 K 的最後一根，不跟著週期切換與拖曳變動。
+  const divergences = useMemo(() => volumeDivergence(dailyCandles), [dailyCandles]);
   const atLatest = candles.length > 0 && start + count >= candles.length;
   const cone = useMemo(() => {
     if (!showForecast || !atLatest) return null;
@@ -561,6 +565,8 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
           );
         })}
       </div>
+
+      <DivergenceStatus items={divergences} />
 
       {showBands && (
         <div className="flex flex-col gap-1 font-body-sm text-body-sm text-on-surface-variant">
