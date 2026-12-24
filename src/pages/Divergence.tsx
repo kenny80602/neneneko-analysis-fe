@@ -79,6 +79,47 @@ function Schematic({ kind }: { kind: 'top' | 'bottom' }) {
   );
 }
 
+const FORMULAS = [
+  { name: '這一波均量', formula: '最近 5 個交易日成交量總和 ÷ 5' },
+  { name: '前高（低）均量', formula: '前高（低）那天與前後各 2 天，共 5 天成交量總和 ÷ 5' },
+  { name: '量比', formula: '這一波均量 ÷ 前高（低）均量 × 100%' },
+  { name: '量增減', formula: '量比 − 100%（負的是量縮）' },
+  { name: '價增減', formula: '（新高（低）價 − 前高（低）價）÷ 前高（低）價 × 100%' },
+];
+
+// 「大小」是本站為了好讀自訂的分級，沒有公認標準。80% 是判定門檻（utils/divergence.ts 的 SHRINK_RATIO）。
+const LEVELS = [
+  { level: '大背離', ratio: '低於 60%', change: '量少超過 40%', note: '很少見，加權指數 1998 年以來幾乎沒出現過' },
+  { level: '一般背離', ratio: '60% 到未滿 80%', change: '量少 20～40%', note: '本站會標示' },
+  { level: '小幅量縮', ratio: '80% 到未滿 100%', change: '量少不到 20%', note: '不算背離，視為正常起伏' },
+  { level: '沒有背離', ratio: '100% 以上', change: '量持平或增加', note: '價量同向' },
+];
+
+function TextTable({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-outline-variant">
+      <table className="w-full">
+        <thead className="bg-surface-container-low border-b border-outline-variant">
+          <tr>
+            {head.map((h) => (
+              <th key={h} className={`${TH} text-left first:pl-4`}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-outline-variant/50">
+          {rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((cell, i) => (
+                <td key={head[i]} className="p-2 py-3 first:pl-4 font-body-md text-body-md text-on-surface">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function DivergencePage() {
   return (
     <>
@@ -101,6 +142,21 @@ export default function DivergencePage() {
           <p className="font-body-sm text-body-sm text-on-surface-variant">
             示意圖，不是真實走勢。頂背離的兩條虛線一上一下；底背離的兩條都往下，「背離」指的是價格破了新低，
             量（賣壓）卻沒有跟著放大。
+          </p>
+        </section>
+
+        <section className={CARD}>
+          <h3 className="font-headline-md text-headline-md text-primary">公式</h3>
+          <TextTable head={['項目', '怎麼算']} rows={FORMULAS.map((f) => [f.name, f.formula])} />
+          <p className={TEXT}>
+            例：前高均量 100 億股、這一波 70 億股，量比 = 70 ÷ 100 = 70%，量增減 = -30%。指數同時創高，就是一般的頂背離。
+          </p>
+
+          <h3 className="font-headline-md text-headline-md text-primary">背離大小</h3>
+          <p className={TEXT}>前提是價格已經突破前高或跌破前低（價增減不限幅度），再看量比：</p>
+          <TextTable head={['分級', '量比', '量增減', '說明']} rows={LEVELS.map((l) => [l.level, l.ratio, l.change, l.note])} />
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            分級是本站為了好讀自訂的，沒有公認標準。「大」只代表量差得多，不代表之後跌（漲）得多——回測看不出這種關係。
           </p>
         </section>
 

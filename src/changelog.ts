@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-H',
+    date: '2026-12-24',
+    title: '量價背離說明頁加公式與大小分級表',
+    items: [{ kind: 'new', text: '列出均量、量比、價量增減的算法，以及大背離、一般背離、小幅量縮的分級。' }],
+  },
+  {
     version: '20261224-G',
     date: '2026-12-24',
     title: '大盤實例標出均量與價量增減百分比',
