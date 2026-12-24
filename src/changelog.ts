@@ -25,6 +25,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-A',
+    date: '2026-12-24',
+    title: '個股總覽加「預測K」：用相似走勢推下一根日 K',
+    items: [
+      {
+        kind: 'new',
+        text: '按「預測K」在日線右側畫一根虛線 K 棒（5 根或 20 根比對），框出拿來比對的 K 與明天會移出的那一根。回測猜漲跌方向只有約 51%，跟丟銅板差不多，畫面上一併標示。',
+      },
+    ],
+  },
+  {
     version: '20261210-A',
     date: '2026-12-10',
     title: '頭肩頂／底：中間夾小波動也抓得到，右肩還沒確認就先顯示',

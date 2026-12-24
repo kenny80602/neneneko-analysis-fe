@@ -294,3 +294,84 @@ export function fibonacciSwing(candles: Candle[]): FibonacciSwing | null {
   ];
   return { direction, high, highIndex, low, lowIndex, levels };
 }
+
+/** 相似走勢比對用幾根 K。 */
+export type AnalogWindow = 5 | 20;
+/** 取最像的幾段。 */
+export const ANALOG_MATCHES = 30;
+/** 至少要有這麼多段歷史可比才畫：回測是從累積滿 250 段開始算的。 */
+export const ANALOG_MIN_CANDIDATES = 250;
+
+/**
+ * 回測的收盤漲跌方向命中率（%）。帶日期的快照：2026-12-24，300 檔、約 10 年還原日 K，
+ * 每檔只拿自己過去最多 500 段比對。改比對方式就要重跑並一起改這裡。
+ */
+export const ANALOG_HIT_RATE: Record<AnalogWindow, number> = { 5: 51.2, 20: 50.8 };
+
+export interface AnalogForecast {
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  /** 用來取中位數的相似段數。 */
+  matches: number;
+  /** 其中隔天收盤上漲的段數。 */
+  ups: number;
+}
+
+/** 一段 K 棒的形狀：開高低收相對段尾收盤，再除以自身標準差，讓高低波動的時期可以互比。 */
+function shapeOf(candles: Candle[], end: number, window: number): number[] {
+  const base = candles[end].close;
+  const values: number[] = [];
+  for (let i = end - window + 1; i <= end; i += 1) {
+    const { open, high, low, close } = candles[i];
+    values.push(open, high, low, close);
+  }
+  const logs = values.map((value) => Math.log(value / base));
+  const mean = logs.reduce((sum, v) => sum + v, 0) / logs.length;
+  const sd = Math.sqrt(logs.reduce((sum, v) => sum + (v - mean) ** 2, 0) / logs.length);
+  return logs.map((v) => v / Math.max(sd, 1e-9));
+}
+
+/**
+ * 下一根日 K 的推估：找出這一檔過去與最近 window 根形狀最像的片段，取它們下一根的中位數。
+ * 新的一根收盤後視窗自動往前移一格。
+ *
+ * ⚠️ 回測的方向命中率約 51%（見 ANALOG_HIT_RATE），收盤價誤差也沒有比「猜平盤」小。
+ * 畫面一定要一起標出來。歷史不足回 null。
+ */
+export function analogNextCandle(daily: Candle[], window: AnalogWindow): AnalogForecast | null {
+  const last = daily.length - 1;
+  if (last < window - 1 || daily.some((c) => !(c.low > 0))) return null;
+  const target = shapeOf(daily, last, window);
+
+  const candidates: { distance: number; next: number[] }[] = [];
+  for (let end = window - 1; end < last; end += 1) {
+    const base = daily[end].close;
+    const { open, high, low, close } = daily[end + 1];
+    const next = [open, high, low, close].map((v) => v / base - 1);
+    // 超過漲跌停的是除權息、分割或減資造成的斷層，不是走勢。
+    if (next.some((v) => Math.abs(v) > 0.11)) continue;
+    const shape = shapeOf(daily, end, window);
+    const distance = shape.reduce((sum, v, i) => sum + (v - target[i]) ** 2, 0);
+    candidates.push({ distance, next });
+  }
+  if (candidates.length < ANALOG_MIN_CANDIDATES) return null;
+
+  const top = candidates.sort((a, b) => a.distance - b.distance).slice(0, ANALOG_MATCHES);
+  const base = daily[last].close;
+  const median = (k: number) => {
+    const sorted = top.map((c) => c.next[k]).sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const value = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return base * (1 + value);
+  };
+  return {
+    open: median(0),
+    high: median(1),
+    low: median(2),
+    close: median(3),
+    matches: top.length,
+    ups: top.filter((c) => c.next[3] > 0).length,
+  };
+}

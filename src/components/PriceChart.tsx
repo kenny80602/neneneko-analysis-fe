@@ -4,6 +4,9 @@ import { ChartPatterns, DailyQuote, PriceLevel } from '../api/types';
 import PatternPanel from './PatternPanel';
 import { useChartViewport } from '../hooks/useChartViewport';
 import {
+  ANALOG_HIT_RATE,
+  analogNextCandle,
+  AnalogWindow,
   bollinger,
   CandleInterval,
   FORECAST_WINDOW,
@@ -104,6 +107,8 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
   // 未來波動區間：依近期波動算的價格範圍，不假設方向，不是預測。預設關閉——
   // 它會往右多佔幾格並撐大價格刻度，沒有要看的人不該被它改掉原本的圖。
   const [showForecast, setShowForecast] = useState(false);
+  // 預測 K：用相似走勢推下一根日 K。null＝關閉。回測幾乎沒有方向預測力，預設關閉。
+  const [analogWindow, setAnalogWindow] = useState<AnalogWindow | null>(null);
   // 籌碼亂的期間：框出來提醒「那段時間大戶在出、散戶在接」。不是賣出訊號。
   const [showChip, setShowChip] = useState(true);
   // 下跌趨勢與跌破前低：機械規則的現況描述，不是賣出建議。
@@ -142,7 +147,12 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
     const { slots, daysPerSlot } = FORECAST_SLOTS[interval];
     return forecastCone(dailyCandles, slots, daysPerSlot);
   }, [showForecast, atLatest, dailyCandles, interval]);
-  const futureSlots = cone ? cone.points.length : 0;
+  // 只在日線、而且視窗停在最新一根時畫：其他情況圖右緣的下一格不是「明天」。
+  const analog = useMemo(
+    () => (analogWindow && interval === 'day' && atLatest ? analogNextCandle(candles, analogWindow) : null),
+    [analogWindow, interval, atLatest, candles]
+  );
+  const futureSlots = Math.max(cone ? cone.points.length : 0, analog ? 1 : 0);
 
   // 均線先用全部資料算，再跟著 K 棒一起裁切；只算可見範圍的話，
   // 左邊界那幾根會因為「前面沒有資料」而斷掉一截——放大之後這件事更明顯，
@@ -185,6 +195,8 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
       values.push(edge.lo80, edge.hi80);
     }
 
+    if (analog) values.push(analog.high, analog.low);
+
     const rawMin = values.length ? Math.min(...values) : 0;
     const rawMax = values.length ? Math.max(...values) : 0;
     // 全部同價（只有一根 K，或整段沒動）時上下各撐開一點，否則除以 0。
@@ -201,7 +213,7 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
       y: (value: number) => PRICE_BOTTOM - ((value - min) / (max - min)) * (PRICE_BOTTOM - PRICE_TOP),
       volumeY: (value: number) => VOLUME_BOTTOM - (value / volumeMax) * (VOLUME_BOTTOM - VOLUME_TOP),
     };
-  }, [view, averages, bands, showBands, cone]);
+  }, [view, averages, bands, showBands, cone, analog]);
 
   const fib = useMemo(() => (showFib ? fibonacciSwing(view) : null), [showFib, view]);
 
@@ -489,6 +501,17 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
           >
             波動區間
           </button>
+          {showHitRate && (
+            <button
+              type="button"
+              onClick={() => setAnalogWindow((value) => (value === null ? 5 : value === 5 ? 20 : null))}
+              aria-pressed={analogWindow !== null}
+              title="預測 K：找過去最像最近 5 根（再按一次改 20 根）的走勢，取它們隔天的中位數。回測方向命中率約 51%，跟丟銅板差不多"
+              className={`${intervalButton(analogWindow !== null)} border border-outline-variant`}
+            >
+              預測K{analogWindow ? `（${analogWindow}日）` : ''}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowGaps((value) => !value)}
@@ -623,6 +646,29 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
             </p>
           )}
         </div>
+      )}
+
+      {analogWindow && (
+        <p className="font-body-sm text-body-sm text-on-surface-variant">
+          {analog ? (
+            <>
+              <span className="text-on-surface font-semibold">預測 K（虛線）：</span>
+              開 {formatPrice(analog.open)}、高 {formatPrice(analog.high)}、低 {formatPrice(analog.low)}、收{' '}
+              {formatPrice(analog.close)}。取最像最近 {analogWindow} 根的 {analog.matches} 段歷史，其中 {analog.ups}{' '}
+              段隔天收漲。
+              <span className="text-error">
+                回測（300 檔、約 10 年）猜對漲跌方向只有 {ANALOG_HIT_RATE[analogWindow]}%，跟丟銅板差不多，不要當買賣依據。
+              </span>
+              中空是收高於開、實心是收低於開；框起來的是拿來比對的 K 棒，「移出」那根明天會換掉。
+            </>
+          ) : interval !== 'day' ? (
+            '預測 K 只支援日線。'
+          ) : !atLatest ? (
+            '預測 K 只在圖拖到最新一根時畫。'
+          ) : (
+            '歷史資料不夠長，至少要約 250 個交易日才比對得出來（不是預測持平）。'
+          )}
+        </p>
       )}
 
       <div
@@ -915,6 +961,42 @@ export default function PriceChart({ quotes, patterns, patternsError, showHitRat
                 </text>
                 <text x={xEnd - 4} y={scale.y(edge.lo80) + 14} fontSize="12" textAnchor="end" className="font-data-md fill-pattern-neutral">
                   {formatPrice(edge.lo80)}
+                </text>
+              </g>
+            );
+          })()}
+
+        {analog && analogWindow && view.length >= analogWindow &&
+          (() => {
+            const first = view.length - analogWindow;
+            const x = centerX(view.length);
+            const top = scale.y(Math.max(analog.open, analog.close));
+            const bottom = scale.y(Math.min(analog.open, analog.close));
+            return (
+              <g className="stroke-pattern-neutral fill-pattern-neutral">
+                <rect
+                  x={centerX(first) - step / 2}
+                  y={PRICE_TOP}
+                  width={step * analogWindow}
+                  height={PRICE_BOTTOM - PRICE_TOP}
+                  fillOpacity="0.06"
+                  strokeOpacity="0.5"
+                  strokeDasharray="4 3"
+                />
+                <text x={centerX(first)} y={PRICE_BOTTOM - 4} fontSize="11" textAnchor="middle" stroke="none">
+                  移出
+                </text>
+                <line x1={x} y1={scale.y(analog.high)} x2={x} y2={scale.y(analog.low)} strokeDasharray="3 2" />
+                <rect
+                  x={x - bodyWidth / 2}
+                  y={top}
+                  width={bodyWidth}
+                  height={Math.max(1, bottom - top)}
+                  strokeDasharray="3 2"
+                  fillOpacity={analog.close >= analog.open ? 0 : 0.45}
+                />
+                <text x={x} y={scale.y(analog.high) - 5} fontSize="11" textAnchor="middle" stroke="none">
+                  預測
                 </text>
               </g>
             );
