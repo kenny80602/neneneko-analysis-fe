@@ -25,6 +25,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20261224-I',
+    date: '2026-12-24',
+    title: '修正大盤實例圖上文字互相蓋住',
+    items: [{ kind: 'change', text: '均量與價量增減改列在圖下方的四格卡片。' }],
+  },
+  {
     version: '20261224-H',
     date: '2026-12-24',
     title: '量價背離說明頁加公式與大小分級表',

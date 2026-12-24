@@ -71,11 +71,8 @@ function EventChart({ candles, event }: { candles: Candle[]; event: IndexEvent }
   const step = WIDTH / view.length;
   const x = (i: number) => (i - start + 0.5) * step;
   const y = (v: number) => PRICE_BOTTOM - ((v - min) / Math.max(max - min, 1)) * (PRICE_BOTTOM - 36);
-  const volumeY = (v: number) => VOLUME_BOTTOM - (v / volumeMax) * 50;
+  const volumeY = (v: number) => VOLUME_BOTTOM - (v / volumeMax) * 70;
   const top = event.kind === 'top';
-  const stats = compare(candles, event);
-  // 標籤靠近圖緣時往內收，免得被裁掉。
-  const inside = (value: number) => Math.min(Math.max(value, 70), WIDTH - 70);
 
   return (
     <svg
@@ -129,32 +126,31 @@ function EventChart({ candles, event }: { candles: Candle[]; event: IndexEvent }
         </g>
       ))}
 
-      {[
-        { i: prev, lines: [`均量 ${lots(stats.prevVolume)}`] },
-        { i: event.at, lines: [`均量 ${lots(stats.nowVolume)}`, `量 ${signed(stats.volumeChange)}`, `價 ${signed(stats.priceChange)}`] },
-      ].map((tag) => (
-        <g key={tag.i}>
-          {tag.lines.map((line, row) => (
-            <text
-              key={line}
-              x={inside(x(tag.i))}
-              y={236 + row * 15}
-              fontSize="13"
-              fontWeight="700"
-              textAnchor="middle"
-              paintOrder="stroke"
-              strokeWidth="4"
-              className="fill-on-surface stroke-surface-container-lowest"
-            >
-              {line}
-            </text>
-          ))}
-        </g>
-      ))}
-
       <text x={x(prev)} y={VOLUME_BOTTOM + 18} fontSize="12" textAnchor="middle" className="fill-on-surface">{event.prevDate.slice(2)}</text>
       <text x={x(event.at)} y={VOLUME_BOTTOM + 18} fontSize="12" textAnchor="middle" className="fill-on-surface">發現 {candles[event.at].date.slice(2)}</text>
     </svg>
+  );
+}
+
+/** 數字放在圖外：兩段的位置常常很近，寫在圖上會互相蓋住。 */
+function ComparisonCards({ candles, event }: { candles: Candle[]; event: IndexEvent }) {
+  const stats = compare(candles, event);
+  const side = event.kind === 'top' ? '前高' : '前低';
+  const cards = [
+    { label: `${side}均量`, value: lots(stats.prevVolume) },
+    { label: '這一波均量', value: lots(stats.nowVolume) },
+    { label: '量增減', value: signed(stats.volumeChange) },
+    { label: '價增減', value: signed(stats.priceChange) },
+  ];
+  return (
+    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-stack-sm">
+      {cards.map((card) => (
+        <div key={card.label} className="rounded-xl border border-outline-variant bg-surface-container-low p-3">
+          <dt className="font-body-sm text-body-sm text-on-surface-variant">{card.label}</dt>
+          <dd className="font-data-md text-data-md text-on-surface">{card.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -202,10 +198,7 @@ export default function IndexDivergenceExample() {
         {event.after === null ? `之後還沒滿 ${AFTER} 個交易日。` : `之後 ${AFTER} 個交易日指數 ${formatPercent(event.after)}。`}
       </p>
       <EventChart candles={candles} event={event} />
-      <p className="font-body-md text-body-md text-on-surface">
-        價 {signed(compare(candles, event).priceChange)}、量 {signed(compare(candles, event).volumeChange)}（均量{' '}
-        {lots(compare(candles, event).prevVolume)} → {lots(compare(candles, event).nowVolume)}）
-      </p>
+      <ComparisonCards candles={candles} event={event} />
 
       <h4 className="font-body-md text-body-md text-on-surface font-semibold">量增減多少，之後 {AFTER} 日怎麼走</h4>
       <div className="overflow-x-auto rounded-xl border border-outline-variant">
